@@ -354,13 +354,19 @@ def require_super_admin(request: Request) -> dict[str, Any]:
         raise HTTPException(status_code=403, detail="Super admin access required")
     return user
 
+EXCEL_CARD_MODES = ("cards", "cards_split", "cards_split_right")
+
+def normalize_excel_view_mode(raw: Any) -> str:
+    val = str(raw or "").strip()
+    return val if val in EXCEL_CARD_MODES else "table"
+
 def count_sub_items(mode: str, content: Any) -> int:
     if mode in ("manual", "pdf"):
         return max(1, len(content)) if isinstance(content, list) else 1
     if mode == "excel":
         if not isinstance(content, dict):
             return 1
-        if content.get("view_mode") == "cards":
+        if content.get("view_mode") in EXCEL_CARD_MODES:
             sheets = content.get("sheets", [])
             return max(1, len(sheets))
         rows = content.get("rows", [])
@@ -1138,7 +1144,7 @@ async def build_feed_data() -> dict[str, Any]:
                         )
                     )
                 elif sb["mode"] == "excel" and isinstance(sb["content"], dict):
-                    if sb["content"].get("view_mode") == "cards":
+                    if sb["content"].get("view_mode") in EXCEL_CARD_MODES:
                         sb["daily_cards"] = build_excel_daily_cards(sb["content"], media_items)
 
         if ann.get("bottom_mode") == "api":
@@ -2115,7 +2121,7 @@ async def api_update_sub_block(
             existing = json.loads(sb["content_json"] or "{}")
             if not isinstance(existing, dict):
                 existing = {"headers": [], "rows": [], "sheets": []}
-            view_mode = "cards" if payload.get("excel_view_mode") == "cards" else "table"
+            view_mode = normalize_excel_view_mode(payload.get("excel_view_mode"))
             existing["view_mode"] = view_mode
             content = existing
         elif mode == "api":
@@ -2350,7 +2356,7 @@ async def api_upload_sub_excel(
     if not sheets:
         raise HTTPException(status_code=400, detail="Spreadsheet is empty")
 
-    clean_view = "cards" if view_mode == "cards" else "table"
+    clean_view = normalize_excel_view_mode(view_mode)
     content = {
         "view_mode": clean_view,
         "sheets": sheets,

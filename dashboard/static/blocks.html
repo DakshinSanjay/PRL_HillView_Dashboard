@@ -826,7 +826,12 @@
 
       const xlViewLabel = el("label", {}, "Excel Display Style");
       const xlViewSelect = el("select");
-      [["table", "Table View (Paginated)"], ["cards", "Daily Schedule Cards (Auto-Match Images)"]].forEach(([v, t]) => {
+      [
+        ["table", "Table View (Paginated)"],
+        ["cards_split", "Daily Schedule Cards (Image Left, Data Right)"],
+        ["cards_split_right", "Daily Schedule Cards (Data Left, Image Right)"],
+        ["cards", "Daily Schedule Cards (Image Top, Data Below)"],
+      ].forEach(([v, t]) => {
         const opt = el("option", { value: v }, t);
         if ((xlContent.view_mode || "table") === v) opt.selected = true;
         xlViewSelect.appendChild(opt);
@@ -907,7 +912,7 @@
         let itemCount = 1;
         if (m === "manual") itemCount = Math.max(1, cards.length);
         else if (m === "pdf") itemCount = Math.max(1, pdfCount);
-        else if (m === "excel") itemCount = xlViewSelect.value === "cards" ? Math.max(1, xlSheets) : xlPages;
+        else if (m === "excel") itemCount = ["cards", "cards_split", "cards_split_right"].includes(xlViewSelect.value) ? Math.max(1, xlSheets) : xlPages;
 
         if (itemCount * itemSec > wbDuration) {
           alert(`Total content time (${itemCount} × ${itemSec}s = ${itemCount * itemSec}s) exceeds the Whole Block timing (${wbDuration}s). Increase the Whole Block timing first.`);

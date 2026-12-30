@@ -1038,40 +1038,30 @@
       animateOverflowParagraph(p, scrollWrap, itemSec);
     }
 
-    function renderScheduleCard(container, card, itemSec = 6) {
+    function renderScheduleCard(container, card, itemSec = 6, cardLayout = "cards") {
       container.replaceChildren();
       const wrap = document.createElement("div");
       wrap.className = "manual-card";
 
-      if (card.image) {
-        const imgWrap = document.createElement("div");
-        imgWrap.className = "card-img-wrap sched-img-wrap";
-        const img = document.createElement("img");
-        img.src = card.image;
-        img.alt = card.telescope || "";
-        imgWrap.appendChild(img);
-        wrap.appendChild(imgWrap);
-      }
-
-      const title = document.createElement("div");
-      title.className = "card-title";
-      title.textContent = card.telescope || "";
-      wrap.appendChild(title);
-
-      if (card.status === "maintenance") {
-        const b = document.createElement("div");
-        b.className = "status-banner";
-        b.textContent = "Maintenance";
-        wrap.appendChild(b);
-      } else if (card.status === "no_duty") {
-        const b = document.createElement("div");
-        b.className = "status-banner";
-        b.textContent = "No Duty Today";
-        wrap.appendChild(b);
-      }
+      const makeStatusBanner = () => {
+        if (card.status === "maintenance") {
+          const b = document.createElement("div");
+          b.className = "status-banner";
+          b.textContent = "Maintenance";
+          return b;
+        }
+        if (card.status === "no_duty") {
+          const b = document.createElement("div");
+          b.className = "status-banner";
+          b.textContent = "No Duty Today";
+          return b;
+        }
+        return null;
+      };
 
       const fields = Array.isArray(card.fields) ? card.fields : [];
-      if (fields.length) {
+      const makeFieldsBlock = () => {
+        if (!fields.length) return null;
         const scrollWrap = document.createElement("div");
         scrollWrap.className = "card-scroll-wrap";
         const fieldsWrap = document.createElement("div");
@@ -1091,9 +1081,64 @@
           fieldsWrap.appendChild(f);
         });
         scrollWrap.appendChild(fieldsWrap);
-        wrap.appendChild(scrollWrap);
+        return { scrollWrap, fieldsWrap };
+      };
+
+      const title = document.createElement("div");
+      title.className = "card-title";
+      title.textContent = card.telescope || "";
+
+      if (cardLayout === "cards_split" || cardLayout === "cards_split_right") {
+        wrap.appendChild(title);
+        const splitRow = document.createElement("div");
+        splitRow.className = "news-split";
+        let photoCol = null;
+        if (card.image) {
+          photoCol = document.createElement("div");
+          photoCol.className = "news-photo-col";
+          const img = document.createElement("img");
+          img.src = card.image;
+          img.alt = card.telescope || "";
+          photoCol.appendChild(img);
+        }
+        const dataCol = document.createElement("div");
+        dataCol.className = "news-content-col";
+        dataCol.style.justifyContent = "flex-start";
+        const banner = makeStatusBanner();
+        if (banner) dataCol.appendChild(banner);
+        const fieldsBlock = makeFieldsBlock();
+        if (fieldsBlock) dataCol.appendChild(fieldsBlock.scrollWrap);
+        if (cardLayout === "cards_split_right") {
+          splitRow.appendChild(dataCol);
+          if (photoCol) splitRow.appendChild(photoCol);
+        } else {
+          if (photoCol) splitRow.appendChild(photoCol);
+          splitRow.appendChild(dataCol);
+        }
+        wrap.appendChild(splitRow);
         container.appendChild(wrap);
-        animateOverflowParagraph(fieldsWrap, scrollWrap, itemSec);
+        if (fieldsBlock) animateOverflowParagraph(fieldsBlock.fieldsWrap, fieldsBlock.scrollWrap, itemSec);
+        return;
+      }
+
+      if (card.image) {
+        const imgWrap = document.createElement("div");
+        imgWrap.className = "card-img-wrap sched-img-wrap";
+        const img = document.createElement("img");
+        img.src = card.image;
+        img.alt = card.telescope || "";
+        imgWrap.appendChild(img);
+        wrap.appendChild(imgWrap);
+      }
+
+      wrap.appendChild(title);
+      const banner = makeStatusBanner();
+      if (banner) wrap.appendChild(banner);
+      const fieldsBlock = makeFieldsBlock();
+      if (fieldsBlock) {
+        wrap.appendChild(fieldsBlock.scrollWrap);
+        container.appendChild(wrap);
+        animateOverflowParagraph(fieldsBlock.fieldsWrap, fieldsBlock.scrollWrap, itemSec);
         return;
       }
 
@@ -1374,13 +1419,14 @@
       }
 
       if (sb.mode === "excel") {
-        if (sb.content && sb.content.view_mode === "cards") {
+        const viewMode = sb.content && sb.content.view_mode;
+        if (viewMode === "cards" || viewMode === "cards_split" || viewMode === "cards_split_right") {
           const cards = Array.isArray(sb.daily_cards) ? sb.daily_cards : [];
           if (!cards.length) { body.textContent = "No spreadsheet uploaded."; return panel; }
           let idx = 0;
           const draw = () => {
             counterEl.textContent = cards.length > 1 ? `${idx + 1} / ${cards.length}` : "";
-            renderScheduleCard(body, cards[idx], sb.item_sec);
+            renderScheduleCard(body, cards[idx], sb.item_sec, viewMode);
           };
           draw();
           if (cards.length > 1) {
