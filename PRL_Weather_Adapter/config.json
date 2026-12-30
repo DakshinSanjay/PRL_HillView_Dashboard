@@ -1,0 +1,21 @@
+{
+  "host": "127.0.0.1",
+  "port": 8002,
+  "weather_base_url": "http://weather-station.local:8000",
+  "weather_base_urls": [
+    "http://weather-station.local:8000"
+  ],
+  "sky_http_port": 3000,
+  "bypass_proxy": true,
+  "export_path": "/api/export?start_date={today}&end_date={today}&interval=1m",
+  "sky_latest_path": "/api/sky/latest",
+  "sky_image_candidates": [
+    "/api/sky/{filename}",
+    "/sky/{filename}",
+    "/static/sky/{filename}",
+    "/static/{filename}",
+    "/camera_archive/{filename}",
+    "/{filename}"
+  ],
+  "hide_fields": ["id", "Th", "Vh"]
+}

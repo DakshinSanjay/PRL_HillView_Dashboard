@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Signage Admin</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 780px;
+      margin: 24px auto;
+      padding: 0 16px 48px;
+      background: #000000;
+      color: #ffffff;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .nav { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .card {
+      background: #161616;
+      border: 1px solid #2e2e2e;
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+    }
+    label { display: block; font-weight: 600; margin-top: 10px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px;
+      margin-top: 4px;
+      background: #0a0a0a;
+      color: #ffffff;
+      border: 1px solid #333333;
+      border-radius: 6px;
+      box-sizing: border-box;
+      font-size: 1rem;
+      font-family: inherit;
+    }
+    textarea { resize: vertical; min-height: 90px; }
+    button, .btn-link {
+      background: #0284c7;
+      color: #ffffff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn-secondary { background: #333333; }
+    .btn-danger { background: #b91c1c; }
+    .saved { color: #ffffff; font-weight: 600; margin-bottom: 12px; min-height: 20px; }
+    .power-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+    .user-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid #262626;
+      flex-wrap: wrap;
+    }
+    .user-actions { display: flex; gap: 6px; }
+    #super-admin-section { display: none; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div>
+      <h1 style="margin:0;">Main Admin</h1>
+      <small id="whoami"></small>
+    </div>
+    <div class="nav">
+      <a href="/admin/blocks" class="btn-link">Display &amp; Blocks</a>
+      <a href="/change-password" class="btn-link btn-secondary">Change Password</a>
+      <form method="POST" action="/logout" style="margin:0;">
+        <button type="submit" class="btn-danger">Logout</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="status" class="saved"></div>
+
+  <div class="card">
+    <h3>Bottom Scrolling Announcements</h3>
+    <label>Source Type
+      <select id="ann_mode">
+        <option value="manual">Manual Message</option>
+        <option value="api">API URL</option>
+      </select>
+    </label>
+    <div id="ann-manual-wrap">
+      <label>Scrolling Message
+        <textarea id="ann_text" placeholder="Type announcement text to scroll..."></textarea>
+      </label>
+    </div>
+    <div id="ann-api-wrap" style="display:none;">
+      <label>API URL <input id="ann_url" placeholder="https://..."></label>
+    </div>
+    <button type="button" id="save-ann-btn" style="margin-top:14px;">Save Announcement</button>
+  </div>
+
+  <div class="card">
+    <h3>Weather Station Connection (pi4)</h3>
+    <p style="margin:6px 0 0; opacity:0.8; font-size:0.9rem;">
+      Central address for the Weather Station Pi. Use <code>http://weather-station.local:8000</code> (auto-mDNS when on same LAN) or update the station's current intranet IP here if it changes — no code changes needed.
+      You can also use <code>{weather_host}</code> or <code>{weather_base}</code> inside any block URL.
+    </p>
+    <label>Weather Station Host / URL
+      <input id="ws_host" placeholder="http://weather-station.local:8000 or 192.168.1.50">
+    </label>
+    <div class="power-row">
+      <button type="button" id="save-ws-btn">Save Weather Host</button>
+      <button type="button" id="test-ws-btn" class="btn-secondary">Test Connection</button>
+    </div>
+    <div id="ws-test-result" style="margin-top:10px; font-size:0.9rem; opacity:0.9;"></div>
+  </div>
+
+  <div id="super-admin-section">
+    <div class="card">
+      <h3>Raspberry Pi Controls</h3>
+      <p style="margin:6px 0 0; opacity:0.8;">Use only when needed. The dashboard will briefly go offline during reboot.</p>
+      <div class="power-row">
+        <button type="button" id="reboot-btn" class="btn-secondary">Reboot Pi</button>
+        <button type="button" id="shutdown-btn" class="btn-danger">Shutdown Pi</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Add User</h3>
+      <form id="add-user-form">
+        <label>Username <input name="username" required></label>
+        <label>Temporary Password <input name="password" type="password" minlength="8" required></label>
+        <label>Role
+          <select name="role">
+            <option value="editor">Editor</option>
+            <option value="super_admin">Super Admin</option>
+          </select>
+        </label>
+        <button type="submit" style="margin-top:14px;">Create User</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Existing Users</h3>
+      <div id="users-list">Loading...</div>
+    </div>
+
+    <div class="card">
+      <h3>External API & Embed Access Tokens</h3>
+      <p style="margin:6px 0 0; opacity:0.8; font-size:0.9rem;">
+        Generate a one-time API token for external websites or scripts to read <code>/api/v1/dashboard</code> (full dashboard or individual blocks via <code>?block_id=</code>, <code>?block=</code>, <code>?sub_id=</code>, or <code>?format=html</code>). Remove a client anytime to revoke access immediately.
+      </p>
+      <form id="add-token-form">
+        <label>Client / Website Name <input name="name" placeholder="e.g. department-portal" required></label>
+        <button type="submit" style="margin-top:12px;">Generate API Token</button>
+      </form>
+      <div id="new-token-box" style="display:none; margin-top:14px; padding:12px; border:1px solid #334155; border-radius:8px; background:#0b1220;">
+        <div style="font-size:0.85rem; color:#fbbf24; margin-bottom:6px;">Copy this token now — it is only shown once:</div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <code id="new-token-value" style="word-break:break-all; flex:1; padding:6px 8px; background:#020617; border-radius:6px;"></code>
+          <button type="button" id="copy-token-btn" class="btn-secondary">Copy Token</button>
+        </div>
+        <div id="new-token-examples" style="margin-top:8px; font-size:0.8rem; opacity:0.85; word-break:break-all;"></div>
+      </div>
+      <div id="tokens-list" style="margin-top:14px;">Loading...</div>
+    </div>
+  </div>
+
+  <script>
+    const statusEl = document.getElementById("status");
+    if (new URLSearchParams(location.search).get("saved") === "password") {
+      statusEl.textContent = "Password updated!";
+    }
+
+    function toggleAnn() {
+      const isApi = document.getElementById("ann_mode").value === "api";
+      document.getElementById("ann-api-wrap").style.display = isApi ? "block" : "none";
+      document.getElementById("ann-manual-wrap").style.display = isApi ? "none" : "block";
+    }
+    document.getElementById("ann_mode").addEventListener("change", toggleAnn);
+
+    document.getElementById("save-ann-btn").addEventListener("click", async () => {
+      const body = new URLSearchParams({
+        mode: document.getElementById("ann_mode").value,
+        url: document.getElementById("ann_url").value,
+        manual_text: document.getElementById("ann_text").value,
+      });
+      const res = await fetch("/api/announcements", { method: "POST", body });
+      if (res.ok) statusEl.textContent = "Announcement saved!";
+      else alert((await res.json()).detail || "Failed to save announcement");
+    });
+
+    document.getElementById("save-ws-btn").addEventListener("click", async () => {
+      const res = await fetch("/api/weather-station", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ host: document.getElementById("ws_host").value }),
+      });
+      const d = await res.json();
+      if (res.ok) {
+        document.getElementById("ws_host").value = d.host;
+        statusEl.textContent = `Weather station host saved (${d.host})!`;
+      } else {
+        alert(d.detail || "Failed to save weather station host");
+      }
+    });
+
+    document.getElementById("test-ws-btn").addEventListener("click", async () => {
+      const out = document.getElementById("ws-test-result");
+      out.textContent = "Testing pi4 station and local adapter...";
+      const res = await fetch("/api/weather-station/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ host: document.getElementById("ws_host").value }),
+      });
+      const d = await res.json();
+      const stationSummary = d.ok ? `Station reachable at ${d.working_station}` : "Station unreachable from dashboard Pi";
+      const adapterSummary = d.adapter_ok ? "Local adapter (:8002) OK" : `Adapter error (${d.adapter_info || "down"})`;
+      out.textContent = `${stationSummary} • ${adapterSummary}`;
+    });
+
+    document.getElementById("reboot-btn").addEventListener("click", async () => {
+      if (!confirm("Reboot the Raspberry Pi now?")) return;
+      const res = await fetch("/api/system/reboot", { method: "POST" });
+      if (res.ok) statusEl.textContent = "Rebooting Raspberry Pi...";
+      else alert((await res.json()).detail || "Reboot failed");
+    });
+
+    document.getElementById("shutdown-btn").addEventListener("click", async () => {
+      if (!confirm("Shut down the Raspberry Pi? You will need to power-cycle it to turn it back on.")) return;
+      const res = await fetch("/api/system/shutdown", { method: "POST" });
+      if (res.ok) statusEl.textContent = "Shutting down Raspberry Pi...";
+      else alert((await res.json()).detail || "Shutdown failed");
+    });
+
+    async function loadUsers(myId) {
+      const users = await fetch("/api/users").then(r => r.json());
+      const container = document.getElementById("users-list");
+      container.replaceChildren();
+      users.forEach(u => {
+        const row = document.createElement("div");
+        row.className = "user-row";
+        const info = document.createElement("div");
+        const nameEl = document.createElement("strong");
+        nameEl.textContent = u.username;
+        info.appendChild(nameEl);
+        info.appendChild(document.createTextNode(` (${u.role})`));
+        if (u.must_change_password) {
+          const pending = document.createElement("small");
+          pending.textContent = " • reset pending";
+          info.appendChild(pending);
+        }
+        const actions = document.createElement("div");
+        actions.className = "user-actions";
+        const resetBtn = document.createElement("button");
+        resetBtn.type = "button";
+        resetBtn.className = "btn-secondary";
+        resetBtn.textContent = "Reset Password";
+        resetBtn.addEventListener("click", async () => {
+          const pw = prompt(`New temporary password for ${u.username} (min 8 chars):`);
+          if (!pw || pw.length < 8) return;
+          const res = await fetch(`/api/users/${u.id}/reset-password`, {
+            method: "POST", body: new URLSearchParams({ new_password: pw })
+          });
+          if (res.ok) { statusEl.textContent = `Password reset for ${u.username}.`; loadUsers(myId); }
+        });
+        actions.appendChild(resetBtn);
+        if (u.id !== myId) {
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn-danger";
+          delBtn.textContent = "Remove";
+          delBtn.addEventListener("click", async () => {
+            if (!confirm(`Remove user ${u.username}?`)) return;
+            const res = await fetch(`/api/users/${u.id}`, { method: "DELETE" });
+            if (res.ok) { statusEl.textContent = `Removed ${u.username}.`; loadUsers(myId); }
+          });
+          actions.appendChild(delBtn);
+        }
+        row.append(info, actions);
+        container.appendChild(row);
+      });
+    }
+
+    document.getElementById("add-user-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await fetch("/api/users", { method: "POST", body: new URLSearchParams(new FormData(e.target)) });
+      if (res.ok) { e.target.reset(); statusEl.textContent = "User created!"; loadUsers(window.myId); }
+      else alert((await res.json()).detail || "Failed to create user");
+    });
+
+    async function loadTokens() {
+      const tokens = await fetch("/api/tokens").then(r => r.json());
+      const container = document.getElementById("tokens-list");
+      container.replaceChildren();
+      if (!tokens.length) {
+        const empty = document.createElement("div");
+        empty.style.opacity = "0.7";
+        empty.style.fontSize = "0.9rem";
+        empty.textContent = "No API tokens issued yet.";
+        container.appendChild(empty);
+        return;
+      }
+      tokens.forEach(t => {
+        const row = document.createElement("div");
+        row.className = "user-row";
+        const info = document.createElement("div");
+        const nameEl = document.createElement("strong");
+        nameEl.textContent = t.name;
+        info.appendChild(nameEl);
+        const meta = document.createElement("small");
+        meta.style.opacity = "0.8";
+        meta.textContent = ` (${t.token_prefix}…) • created ${t.created_at}${t.last_used_at ? ` • last used ${t.last_used_at}` : " • never used"}`;
+        info.appendChild(meta);
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn-danger";
+        delBtn.textContent = "Remove";
+        delBtn.addEventListener("click", async () => {
+          if (!confirm(`Revoke API access for "${t.name}"?`)) return;
+          const res = await fetch(`/api/tokens/${t.id}`, { method: "DELETE" });
+          if (res.ok) { statusEl.textContent = `Revoked API token for ${t.name}.`; loadTokens(); }
+        });
+        row.append(info, delBtn);
+        container.appendChild(row);
+      });
+    }
+
+    document.getElementById("add-token-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = new FormData(e.target).get("name");
+      const res = await fetch("/api/tokens", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      const d = await res.json();
+      if (!res.ok) { alert(d.detail || "Failed to generate token"); return; }
+      e.target.reset();
+      document.getElementById("new-token-value").textContent = d.token;
+      document.getElementById("new-token-examples").textContent =
+        `JSON: ${location.origin}/api/v1/dashboard?token=${d.token}   |   Embed: ${location.origin}/api/v1/dashboard?format=html&chrome=0&token=${d.token}`;
+      document.getElementById("new-token-box").style.display = "block";
+      statusEl.textContent = `Generated API token for ${d.name}!`;
+      await loadTokens();
+    });
+
+    document.getElementById("copy-token-btn").addEventListener("click", async () => {
+      const val = document.getElementById("new-token-value").textContent;
+      if (!val) return;
+      try {
+        await navigator.clipboard.writeText(val);
+        statusEl.textContent = "Token copied to clipboard!";
+      } catch (_) {
+        statusEl.textContent = "Select and copy the token manually.";
+      }
+    });
+
+    (async () => {
+      const me = await fetch("/api/me").then(r => r.json());
+      window.myId = me.id;
+      document.getElementById("whoami").textContent = `Logged in as ${me.username} (${me.role})`;
+      const ann = await fetch("/api/announcements").then(r => r.json());
+      document.getElementById("ann_mode").value = ann.mode;
+      document.getElementById("ann_url").value = ann.url;
+      document.getElementById("ann_text").value = ann.manual_text;
+      toggleAnn();
+      const ws = await fetch("/api/weather-station").then(r => r.json());
+      document.getElementById("ws_host").value = ws.host || "http://weather-station.local:8000";
+      if (me.role === "super_admin") {
+        document.getElementById("super-admin-section").style.display = "block";
+        await loadUsers(me.id);
+        await loadTokens();
+      }
+    })();
+  </script>
+</body>
+</html>

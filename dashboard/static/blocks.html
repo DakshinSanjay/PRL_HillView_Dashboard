@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Display &amp; Blocks</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 980px;
+      margin: 24px auto;
+      padding: 0 16px 60px;
+      background: #000000;
+      color: #ffffff;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    .card {
+      background: #161616;
+      border: 1px solid #2e2e2e;
+      padding: 18px;
+      border-radius: 10px;
+      margin-bottom: 18px;
+    }
+    .sub-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .sub-card {
+      background: #0d0d0d;
+      border: 1px solid #2e2e2e;
+      padding: 14px;
+      border-radius: 8px;
+    }
+    .manual-item {
+      background: #161616;
+      border: 1px solid #2e2e2e;
+      padding: 10px;
+      border-radius: 6px;
+      margin-top: 10px;
+    }
+    .wb-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid #2e2e2e;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+    }
+    .row-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+    .media-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .media-tile {
+      background: #0d0d0d;
+      border: 1px solid #2e2e2e;
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .media-tile img {
+      width: 100%;
+      height: 80px;
+      object-fit: cover;
+      border-radius: 4px;
+    }
+    label { display: block; font-weight: 600; margin-top: 8px; font-size: 0.9rem; }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px;
+      margin-top: 4px;
+      background: #050505;
+      color: #ffffff;
+      border: 1px solid #333333;
+      border-radius: 6px;
+      box-sizing: border-box;
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+    textarea { resize: vertical; min-height: 70px; }
+    button, .btn-link {
+      background: #0284c7;
+      color: #ffffff;
+      border: none;
+      padding: 9px 14px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn-secondary { background: #333333; }
+    .btn-danger { background: #b91c1c; }
+    .btn-sm { padding: 6px 10px; font-size: 0.85rem; }
+    .saved { color: #ffffff; font-weight: 600; margin-bottom: 12px; min-height: 20px; }
+    .img-thumb { max-height: 64px; border-radius: 4px; margin-top: 6px; display: block; }
+    .hint { font-size: 0.85rem; opacity: 0.8; margin-top: 6px; }
+    .color-input { height: 40px; padding: 3px; cursor: pointer; }
+    .scale-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+    .scale-row input[type="range"] { flex: 1; padding: 0; margin: 0; }
+    .preset-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+    .crop-panel {
+      display: none;
+      margin-top: 12px;
+      padding: 12px;
+      background: #0d0d0d;
+      border: 1px solid #2e2e2e;
+      border-radius: 8px;
+    }
+    .crop-preview-wrap {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 8px;
+    }
+    .crop-canvas {
+      max-width: 380px;
+      width: 100%;
+      background: #000000;
+      border: 1px solid #333333;
+      border-radius: 6px;
+      display: block;
+    }
+    .crop-controls { flex: 1; min-width: 220px; }
+    .banner-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      background: #172554;
+      border: 1px solid #1d4ed8;
+    }
+    .banner-bar.warn { background: #1f2937; border-color: #4b5563; }
+    .btn-freeze-active { background: #d97706; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <h1 style="margin:0;">Display &amp; Blocks</h1>
+    <div class="nav">
+      <a href="/admin" class="btn-link btn-secondary">← Back to Main Admin</a>
+      <a href="/" target="_blank" class="btn-link btn-secondary">Preview Display</a>
+    </div>
+  </div>
+
+  <div id="status" class="saved"></div>
+  <div id="freeze-banner" class="banner-bar"></div>
+  <div id="audio-banner" class="banner-bar warn"></div>
+
+  <div class="card">
+    <h3 style="margin-top:0;">Dashboard Appearance (Font Size &amp; Colors)</h3>
+    <div class="row-grid">
+      <label>Block Font Size (<span id="font_scale_val">2.0x / 200%</span>)
+        <div class="scale-row">
+          <button type="button" class="btn-secondary btn-sm" id="font-dec-btn">-</button>
+          <input id="app_font_scale" type="range" min="0.5" max="3.5" step="0.1" value="2.0">
+          <button type="button" class="btn-secondary btn-sm" id="font-inc-btn">+</button>
+        </div>
+      </label>
+      <label>Top &amp; Bottom Bar Font (<span id="bar_font_scale_val">2.0x / 200%</span>)
+        <div class="scale-row">
+          <button type="button" class="btn-secondary btn-sm" id="bar-font-dec-btn">-</button>
+          <input id="app_bar_font_scale" type="range" min="0.5" max="3.5" step="0.1" value="2.0">
+          <button type="button" class="btn-secondary btn-sm" id="bar-font-inc-btn">+</button>
+        </div>
+      </label>
+      <label>Background Color <input id="app_bg_color" type="color" class="color-input" value="#000000"></label>
+      <label>Panel / Block Color <input id="app_panel_color" type="color" class="color-input" value="#161616"></label>
+      <label>Text Color <input id="app_text_color" type="color" class="color-input" value="#ffffff"></label>
+    </div>
+    <div class="preset-row">
+      <button type="button" id="save-appearance-btn">Save Appearance</button>
+      <button type="button" class="btn-secondary btn-sm" data-preset="dark">Observatory Dark (2x)</button>
+      <button type="button" class="btn-secondary btn-sm" data-preset="navy">Deep Navy</button>
+      <button type="button" class="btn-secondary btn-sm" data-preset="light">Light High-Contrast</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;">Reusable Image Library (Auto-Match for Excel Cards)</h3>
+    <div class="hint" style="margin-top:0;margin-bottom:8px;">Upload each telescope photo once with a short match tag (e.g. 1.2m, 2.5m, 50cm, 43cm). Recommended ratio: <strong>16:9</strong> or <strong>2:1</strong> landscape (you can crop right below before uploading).</div>
+    <div class="row-grid">
+      <label>Match Tag <input id="media_tag" placeholder="e.g. 1.2m"></label>
+      <label>Image File <input id="media_file" type="file" accept="image/*"></label>
+      <button type="button" id="upload-media-btn">Upload to Library</button>
+    </div>
+    <div id="crop-panel" class="crop-panel">
+      <div id="crop-info" class="hint" style="margin-top:0;"></div>
+      <div class="crop-preview-wrap">
+        <canvas id="crop-canvas" class="crop-canvas" width="1280" height="720"></canvas>
+        <div class="crop-controls">
+          <label style="margin-top:0;">Crop Ratio
+            <select id="crop-ratio">
+              <option value="16:9" selected>16:9 Landscape (Recommended)</option>
+              <option value="2:1">2:1 Wide (Split Cards Best Fit)</option>
+              <option value="original">Keep Original As-Is</option>
+            </select>
+          </label>
+          <div id="crop-sliders">
+            <label>Vertical / Horizontal Position (<span id="crop-pos-val">50%</span>)
+              <input id="crop-pos" type="range" min="0" max="100" value="50">
+            </label>
+            <label>Zoom (<span id="crop-zoom-val">1.0x</span>)
+              <input id="crop-zoom" type="range" min="1.0" max="2.5" step="0.05" value="1.0">
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="media-grid" class="media-grid"></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;">Create New Whole Block</h3>
+    <div class="row-grid">
+      <label>Block Name <input id="new_name" placeholder="e.g. Observatory & Weather"></label>
+      <label>Layout
+        <select id="new_layout">
+          <option value="single">1 Full Block</option>
+          <option value="split">2 Smaller Blocks (Side-by-Side)</option>
+        </select>
+      </label>
+      <label>Whole-Block Timing (sec) <input id="new_duration" type="number" min="1" value="20"></label>
+      <button type="button" id="create-wb-btn">+ Add Whole Block</button>
+    </div>
+  </div>
+
+  <div id="blocks-container">Loading blocks...</div>
+
+  <script>
+    const statusEl = document.getElementById("status");
+    const EXCEL_ROWS_PER_PAGE = 8;
+
+    function el(tag, attrs = {}, text = "") {
+      const node = document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        if (k === "class") node.className = v;
+        else node.setAttribute(k, v);
+      }
+      if (text) node.textContent = text;
+      return node;
+    }
+
+    async function loadMedia() {
+      const items = await fetch("/api/media").then(r => r.json());
+      const grid = document.getElementById("media-grid");
+      grid.replaceChildren();
+      items.forEach(m => {
+        const tile = el("div", { class: "media-tile" });
+        tile.appendChild(el("img", { src: m.image_url, alt: m.tag }));
+        tile.appendChild(el("strong", {}, m.tag));
+        const del = el("button", { type: "button", class: "btn-danger btn-sm" }, "Remove");
+        del.addEventListener("click", async () => {
+          if (!confirm(`Remove image tag "${m.tag}"?`)) return;
+          await fetch(`/api/media/${m.id}`, { method: "DELETE" });
+          loadMedia();
+        });
+        tile.appendChild(del);
+        grid.appendChild(tile);
+      });
+    }
+
+    const mediaFileInp = document.getElementById("media_file");
+    const cropPanel = document.getElementById("crop-panel");
+    const cropInfo = document.getElementById("crop-info");
+    const cropCanvas = document.getElementById("crop-canvas");
+    const cropRatioSel = document.getElementById("crop-ratio");
+    const cropSliders = document.getElementById("crop-sliders");
+    const cropPosInp = document.getElementById("crop-pos");
+    const cropZoomInp = document.getElementById("crop-zoom");
+    const cropPosVal = document.getElementById("crop-pos-val");
+    const cropZoomVal = document.getElementById("crop-zoom-val");
+    let loadedCropImg = null;
+    let loadedCropObjUrl = null;
+
+    function drawCropPreview() {
+      if (!loadedCropImg) return;
+      const mode = cropRatioSel.value;
+      const iw = loadedCropImg.naturalWidth;
+      const ih = loadedCropImg.naturalHeight;
+      cropSliders.style.display = mode === "original" ? "none" : "block";
+
+      if (mode === "original") {
+        cropCanvas.width = Math.min(iw, 1280);
+        cropCanvas.height = Math.round(cropCanvas.width * (ih / iw));
+        const ctx = cropCanvas.getContext("2d");
+        ctx.clearRect(0, 0, cropCanvas.width, cropCanvas.height);
+        ctx.drawImage(loadedCropImg, 0, 0, cropCanvas.width, cropCanvas.height);
+        return;
+      }
+
+      const targetW = 1280;
+      const targetH = mode === "2:1" ? 640 : 720;
+      cropCanvas.width = targetW;
+      cropCanvas.height = targetH;
+
+      const zoom = parseFloat(cropZoomInp.value) || 1.0;
+      const posFrac = (parseFloat(cropPosInp.value) || 50) / 100;
+      cropPosVal.textContent = `${Math.round(posFrac * 100)}%`;
+      cropZoomVal.textContent = `${zoom.toFixed(2)}x`;
+
+      const baseScale = Math.max(targetW / iw, targetH / ih) * zoom;
+      const drawW = iw * baseScale;
+      const drawH = ih * baseScale;
+      const dx = -(drawW - targetW) * posFrac;
+      const dy = -(drawH - targetH) * posFrac;
+
+      const ctx = cropCanvas.getContext("2d");
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, targetW, targetH);
+      ctx.drawImage(loadedCropImg, dx, dy, drawW, drawH);
+    }
+
+    mediaFileInp.addEventListener("change", () => {
+      if (loadedCropObjUrl) { URL.revokeObjectURL(loadedCropObjUrl); loadedCropObjUrl = null; }
+      loadedCropImg = null;
+      if (!mediaFileInp.files.length) {
+        cropPanel.style.display = "none";
+        return;
+      }
+      const f = mediaFileInp.files[0];
+      loadedCropObjUrl = URL.createObjectURL(f);
+      const img = new Image();
+      img.onload = () => {
+        loadedCropImg = img;
+        const ratio = img.naturalWidth / img.naturalHeight;
+        const shapeNote = ratio < 1.2 ? "portrait/square — cropping recommended so it fills the card nicely" : "landscape";
+        cropInfo.textContent = `Original: ${img.naturalWidth} × ${img.naturalHeight} (${shapeNote})`;
+        cropPosInp.value = "50";
+        cropZoomInp.value = "1.0";
+        cropPanel.style.display = "block";
+        drawCropPreview();
+      };
+      img.src = loadedCropObjUrl;
+    });
+
+    [cropRatioSel, cropPosInp, cropZoomInp].forEach(ctrl => ctrl.addEventListener("input", drawCropPreview));
+
+    document.getElementById("upload-media-btn").addEventListener("click", async () => {
+      const tag = document.getElementById("media_tag").value.trim();
+      if (!tag || !mediaFileInp.files.length) return alert("Enter a match tag and choose an image.");
+
+      let uploadFile = mediaFileInp.files[0];
+      if (loadedCropImg && cropRatioSel.value !== "original") {
+        drawCropPreview();
+        const isPng = uploadFile.type === "image/png";
+        const mime = isPng ? "image/png" : "image/jpeg";
+        const ext = isPng ? ".png" : ".jpg";
+        const blob = await new Promise(resolve => cropCanvas.toBlob(resolve, mime, 0.92));
+        if (blob) {
+          const baseName = (uploadFile.name || "image").replace(/\.[^.]+$/, "");
+          uploadFile = new File([blob], `${baseName}${ext}`, { type: mime });
+        }
+      }
+
+      const fd = new FormData();
+      fd.append("tag", tag);
+      fd.append("file", uploadFile);
+      const res = await fetch("/api/media", { method: "POST", body: fd });
+      const d = await res.json();
+      if (res.ok) {
+        document.getElementById("media_tag").value = "";
+        mediaFileInp.value = "";
+        cropPanel.style.display = "none";
+        if (loadedCropObjUrl) { URL.revokeObjectURL(loadedCropObjUrl); loadedCropObjUrl = null; }
+        loadedCropImg = null;
+        statusEl.textContent = `Saved image for tag "${d.tag}"!`;
+        loadMedia();
+      } else {
+        alert(d.detail || "Upload failed");
+      }
+    });
+
+    document.getElementById("create-wb-btn").addEventListener("click", async () => {
+      const res = await fetch("/api/blocks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: document.getElementById("new_name").value || "New Block",
+          layout: document.getElementById("new_layout").value,
+          duration_sec: parseInt(document.getElementById("new_duration").value, 10) || 20,
+        }),
+      });
+      if (res.ok) {
+        document.getElementById("new_name").value = "";
+        statusEl.textContent = "Whole block created!";
+        loadBlocks();
+      } else {
+        alert((await res.json()).detail || "Failed to create block");
+      }
+    });
+
+    function buildCameraControls(cfg) {
+      const wrap = el("div");
+      const typeLabel = el("label", {}, "Stream Format");
+      const typeSelect = el("select");
+      [
+        ["auto", "Auto-Detect (MJPEG / Snapshot / JSON / Web)"],
+        ["mjpeg", "Live MJPEG Video Stream"],
+        ["snapshot", "Snapshot Image (Auto-Refresh)"],
+        ["webpage", "Web Page Embed (iframe)"],
+      ].forEach(([v, t]) => {
+        const opt = el("option", { value: v }, t);
+        if ((cfg.stream_type || "auto") === v) opt.selected = true;
+        typeSelect.appendChild(opt);
+      });
+      typeLabel.appendChild(typeSelect);
+
+      const refreshLabel = el("label", {}, "Snapshot Refresh / Retry Interval (sec)");
+      const refreshInput = el("input", { type: "number", min: "1", max: "300", value: String(cfg.refresh_sec || 2) });
+      refreshLabel.appendChild(refreshInput);
+
+      const fitLabel = el("label", {}, "Image Fit");
+      const fitSelect = el("select");
+      [["contain", "Fit Entire Frame (Recommended)"], ["cover", "Fill Panel (Crop Edges)"]].forEach(([v, t]) => {
+        const opt = el("option", { value: v }, t);
+        if ((cfg.fit_mode || "contain") === v) opt.selected = true;
+        fitSelect.appendChild(opt);
+      });
+      fitLabel.appendChild(fitSelect);
+
+      wrap.append(
+        typeLabel,
+        refreshLabel,
+        fitLabel,
+        el("div", { class: "hint" }, "Example: http://<weather-pi>:3399/ or /stream or /snapshot.jpg. Proxied server-side so HTTP feeds work on HTTPS.")
+      );
+      return {
+        wrap,
+        getValues: () => ({
+          stream_type: typeSelect.value,
+          refresh_sec: parseInt(refreshInput.value, 10) || 2,
+          fit_mode: fitSelect.value,
+        }),
+      };
+    }
+
+    function buildSubBlockEditor(sb, wbDuration) {
+      const box = el("div", { class: "sub-card" });
+      box.appendChild(el("h4", { style: "margin:0 0 8px;" }, sb.position === 0 ? "Left / Main Block" : "Right Block"));
+
+      const titleLabel = el("label", {}, "Block Title (optional, shown on top)");
+      const titleInput = el("input", { value: sb.title || "", placeholder: "Leave blank to hide header" });
+      titleLabel.appendChild(titleInput);
+
+      const modeLabel = el("label", {}, "Content Type");
+      const modeSelect = el("select");
+      const isSavedNews = sb.mode === "api" && /\/api\/news\b|:8001\b/i.test(sb.api_url || "");
+      [
+        ["manual", "Manual Cards / Notices (+ Optional Image)"],
+        ["excel", "Excel / CSV (Roster Table or Daily Cards)"],
+        ["pdf", "PDF Upload (Pages)"],
+        ["news", "News Feed (PRL & India News)"],
+        ["api", "Live Data / Weather / News API"],
+        ["video", "Video (Upload MP4 / Direct URL / YouTube)"],
+        ["webpage", "Website / Intranet Page Embed"],
+        ["camera", "Camera Feed (IP / Snapshot / Stream)"],
+      ].forEach(([v, t]) => {
+        const opt = el("option", { value: v }, t);
+        if (isSavedNews ? v === "news" : (sb.mode === v || (sb.mode === "youtube" && v === "video"))) opt.selected = true;
+        modeSelect.appendChild(opt);
+      });
+      modeLabel.appendChild(modeSelect);
+
+      const itemSecLabel = el("label", {}, "Item / Page Timing (sec)");
+      const itemSecInput = el("input", { type: "number", min: "1", value: String(sb.item_sec || 6) });
+      itemSecLabel.appendChild(itemSecInput);
+
+      const endpointWrap = el("div");
+      const urlLabel = el("label", {}, "API / Stream URL");
+      const urlInput = el("input", { value: sb.api_url || "", placeholder: "http://... or https://..." });
+      urlLabel.appendChild(urlInput);
+
+      const authWrap = el("div");
+      const authLabel = el("label", {}, "Authentication (optional)");
+      const authSelect = el("select");
+      [["none", "None"], ["bearer", "Bearer Token"], ["header", "Custom Header (API Key)"]].forEach(([v, t]) => {
+        const opt = el("option", { value: v }, t);
+        if (sb.api_auth_type === v) opt.selected = true;
+        authSelect.appendChild(opt);
+      });
+      authLabel.appendChild(authSelect);
+
+      const headerLabel = el("label", {}, "Header Name (optional, e.g. X-API-Key)");
+      const headerInput = el("input", { value: sb.api_header_name || "", placeholder: "X-API-Key" });
+      headerLabel.appendChild(headerInput);
+
+      const tokenLabel = el("label", {}, "API Key / Token (optional)");
+      const tokenInput = el("input", { type: "password", value: sb.api_token || "", placeholder: "Paste key or token" });
+      tokenLabel.appendChild(tokenInput);
+      authWrap.append(authLabel, headerLabel, tokenLabel);
+      endpointWrap.append(urlLabel, authWrap);
+
+      const apiCfg = (sb.mode === "api" && sb.content && typeof sb.content === "object" && !Array.isArray(sb.content)) ? sb.content : {};
+      const apiWrap = el("div");
+      const apiRowPickLabel = el("label", {}, "Response Row Selection (for CSV / Multi-Row Exports)");
+      const apiRowPickSelect = el("select");
+      [
+        ["none", "Full Payload (Default)"],
+        ["match_now", "Match Current Time (Latest Row <= Now)"],
+        ["last", "Last Row (JSON List / CSV)"],
+        ["first", "First Row (JSON List / CSV)"],
+      ].forEach(([v, t]) => {
+        const opt = el("option", { value: v }, t);
+        if ((apiCfg.row_pick || "none") === v) opt.selected = true;
+        apiRowPickSelect.appendChild(opt);
+      });
+      apiRowPickLabel.appendChild(apiRowPickSelect);
+
+      const apiBypassLabel = el("label", { style: "display:flex;align-items:center;gap:8px;cursor:pointer;" });
+      const apiBypassInput = el("input", { type: "checkbox", style: "width:auto;margin:0;" });
+      apiBypassInput.checked = Boolean(apiCfg.bypass_proxy);
+      apiBypassLabel.append(apiBypassInput, document.createTextNode("Bypass System Proxy (recommended for intranet IPs)"));
+
+      const apiRefreshLabel = el("label", {}, "Live Refresh Interval (sec)");
+      const apiRefreshInput = el("input", { type: "number", min: "1", max: "3600", value: String(apiCfg.refresh_sec || 10) });
+      apiRefreshLabel.appendChild(apiRefreshInput);
+
+      const apiHideLabel = el("label", {}, "Hide Fields (optional, comma-separated keys)");
+      const apiHideInput = el("input", {
+        value: Array.isArray(apiCfg.hide_fields) ? apiCfg.hide_fields.join(", ") : "",
+        placeholder: "e.g. Th, Vh, interval",
+      });
+      apiHideLabel.appendChild(apiHideInput);
+
+      const apiLabelsLabel = el("label", {}, "Custom Field Labels (optional, one per line: key=Display Name)");
+      const apiLabelsInput = el("textarea", {
+        placeholder: "Ta=Temperature\nUa=Humidity\n(Weather station keys like Ta, Ua, Pa, Sm, Dm, Rc are mapped automatically.)",
+      });
+      if (apiCfg.label_map && typeof apiCfg.label_map === "object") {
+        apiLabelsInput.value = Object.entries(apiCfg.label_map).map(([k, v]) => `${k}=${v}`).join("\n");
+      }
+      apiLabelsLabel.appendChild(apiLabelsInput);
+
+      const apiCamBox = el("div", { class: "manual-item" });
+      apiCamBox.appendChild(el("strong", {}, "Optional Camera / Sky Feed (Shown Above API Data)"));
+      const apiCamUrlLabel = el("label", {}, "Camera / Sky Image URL (leave blank for API-only)");
+      const apiCamUrlInput = el("input", {
+        value: apiCfg.camera_url || "",
+        placeholder: "http://127.0.0.1:8002/api/sky or http://{weather_host}:3000/...",
+      });
+      apiCamUrlLabel.appendChild(apiCamUrlInput);
+      const apiCamCtrl = buildCameraControls({
+        stream_type: apiCfg.camera_stream_type || "auto",
+        refresh_sec: apiCfg.camera_refresh_sec || 2,
+        fit_mode: apiCfg.camera_fit_mode || "contain",
+      });
+      const syncApiCamVisibility = () => {
+        apiCamCtrl.wrap.style.display = apiCamUrlInput.value.trim() ? "block" : "none";
+      };
+      apiCamUrlInput.addEventListener("input", syncApiCamVisibility);
+      syncApiCamVisibility();
+      apiCamBox.append(apiCamUrlLabel, apiCamCtrl.wrap);
+
+      const apiPresetRow = el("div", { class: "preset-row", style: "margin-top:8px;" });
+      apiPresetRow.appendChild(el("small", { style: "opacity:0.8;" }, "Quick Presets:"));
+      const presetDefs = [
+        ["Weather Only", () => {
+          urlInput.value = "http://127.0.0.1:8002/api/weather";
+          apiBypassInput.checked = true;
+          apiRefreshInput.value = "5";
+          apiRowPickSelect.value = "none";
+          apiHideInput.value = "id, Interval, Th, Vh";
+          apiCamUrlInput.value = "";
+          syncApiCamVisibility();
+          statusEl.textContent = "Applied Weather preset — click Save Block Content below.";
+        }],
+        ["Weather + Sky Cam", () => {
+          urlInput.value = "http://127.0.0.1:8002/api/weather";
+          apiBypassInput.checked = true;
+          apiRefreshInput.value = "5";
+          apiRowPickSelect.value = "none";
+          apiHideInput.value = "id, Interval, Th, Vh";
+          apiCamUrlInput.value = "http://127.0.0.1:8002/api/sky";
+          apiAdvPanel.style.display = "block";
+          apiAdvBtn.textContent = "▾ Hide Advanced API & Camera Options";
+          syncApiCamVisibility();
+          statusEl.textContent = "Applied Weather + Sky Snapshot preset — click Save Block Content below.";
+        }],
+        ["Local News Feed", () => {
+          urlInput.value = "http://127.0.0.1:8001/api/news";
+          apiBypassInput.checked = true;
+          apiRefreshInput.value = "60";
+          if ((parseInt(itemSecInput.value, 10) || 0) < 12) itemSecInput.value = "15";
+          apiRowPickSelect.value = "none";
+          apiHideInput.value = "";
+          apiCamUrlInput.value = "";
+          syncApiCamVisibility();
+          statusEl.textContent = "Applied News preset (15s per article). Set Whole-Block Timing to 45-60s and click Save Block Content.";
+        }],
+      ];
+      presetDefs.forEach(([label, fn]) => {
+        const b = el("button", { type: "button", class: "btn-secondary btn-sm" }, label);
+        b.addEventListener("click", fn);
+        apiPresetRow.appendChild(b);
+      });
+
+      const hasAdvConfig = Boolean(
+        (apiCfg.row_pick && apiCfg.row_pick !== "none") ||
+        apiCfg.bypass_proxy ||
+        (Array.isArray(apiCfg.hide_fields) && apiCfg.hide_fields.length) ||
+        (apiCfg.label_map && Object.keys(apiCfg.label_map).length) ||
+        apiCfg.camera_url
+      );
+      const apiAdvBtn = el("button", { type: "button", class: "btn-secondary btn-sm", style: "margin-top:10px;width:100%;" },
+        hasAdvConfig ? "▾ Hide Advanced API & Camera Options" : "▸ Show Advanced API & Camera Options"
+      );
+      const apiAdvPanel = el("div", { class: "manual-item" });
+      apiAdvPanel.style.display = hasAdvConfig ? "block" : "none";
+      apiAdvPanel.append(
+        apiRowPickLabel,
+        apiBypassLabel,
+        apiHideLabel,
+        apiLabelsLabel,
+        apiCamBox,
+        el("div", { class: "hint" }, "Supports {today}, {yesterday}, {weather_base}, and {weather_host} placeholders.")
+      );
+      apiAdvBtn.addEventListener("click", () => {
+        const open = apiAdvPanel.style.display === "none";
+        apiAdvPanel.style.display = open ? "block" : "none";
+        apiAdvBtn.textContent = open ? "▾ Hide Advanced API & Camera Options" : "▸ Show Advanced API & Camera Options";
+      });
+
+      apiWrap.append(apiPresetRow, apiRefreshLabel, apiAdvBtn, apiAdvPanel);
+
+      const vidCfg = ((sb.mode === "video" || sb.mode === "youtube") && sb.content && typeof sb.content === "object" && !Array.isArray(sb.content)) ? sb.content : {};
+      const ytWrap = el("div");
+      const ytAudioLabel = el("label", { style: "display:flex;align-items:center;gap:8px;cursor:pointer;" });
+      const ytAudioInput = el("input", { type: "checkbox", style: "width:auto;margin:0;" });
+      ytAudioInput.checked = vidCfg.audio_enabled !== false && (sb.mode === "youtube" || vidCfg.source_type === "youtube" || Boolean(vidCfg.audio_enabled));
+      ytAudioLabel.append(ytAudioInput, document.createTextNode("Play Audio from this video block"));
+
+      const initVol = Number.isFinite(Number(vidCfg.volume)) ? Math.max(0, Math.min(100, Number(vidCfg.volume))) : 50;
+      const vidVolVal = el("span", {}, `${initVol}%`);
+      const vidVolLabel = el("label", {}, "Block Volume (");
+      vidVolLabel.append(vidVolVal, document.createTextNode(")"));
+      const vidVolRow = el("div", { class: "scale-row" });
+      const vidVolMuteBtn = el("button", { type: "button", class: "btn-secondary btn-sm" }, "Mute");
+      const vidVolInput = el("input", { type: "range", min: "0", max: "100", step: "5", value: String(initVol) });
+      const vidVolHalfBtn = el("button", { type: "button", class: "btn-secondary btn-sm" }, "50%");
+      vidVolRow.append(vidVolMuteBtn, vidVolInput, vidVolHalfBtn);
+      vidVolLabel.appendChild(vidVolRow);
+      const syncVolLabel = () => {
+        const v = parseInt(vidVolInput.value, 10) || 0;
+        vidVolVal.textContent = (!ytAudioInput.checked || v === 0) ? `${v}% (muted)` : `${v}%`;
+      };
+      vidVolInput.addEventListener("input", syncVolLabel);
+      ytAudioInput.addEventListener("change", syncVolLabel);
+      vidVolMuteBtn.addEventListener("click", () => { ytAudioInput.checked = false; syncVolLabel(); });
+      vidVolHalfBtn.addEventListener("click", () => { ytAudioInput.checked = true; vidVolInput.value = "50"; syncVolLabel(); });
+      syncVolLabel();
+
+      const vidLoopLabel = el("label", { style: "display:flex;align-items:center;gap:8px;cursor:pointer;" });
+      const vidLoopInput = el("input", { type: "checkbox", style: "width:auto;margin:0;" });
+      vidLoopInput.checked = vidCfg.loop !== false;
+      vidLoopLabel.append(vidLoopInput, document.createTextNode("Loop uploaded / direct video automatically"));
+
+      const ytKeepLabel = el("label", { style: "display:flex;align-items:center;gap:8px;cursor:pointer;" });
+      const ytKeepInput = el("input", { type: "checkbox", style: "width:auto;margin:0;" });
+      ytKeepInput.checked = vidCfg.keep_playing !== false;
+      ytKeepLabel.append(ytKeepInput, document.createTextNode("Keep YouTube playing in background when rotating blocks"));
+
+      const vidFitLabel = el("label", {}, "Video Fit (for uploaded / direct video)");
+      const vidFitSelect = el("select");
+      [["contain", "Fit Whole Frame (Recommended)"], ["cover", "Fill Panel (Crop Edges)"]].forEach(([v, t]) => {
+        const opt = el("option", { value: v }, t);
+        if ((vidCfg.fit_mode || "contain") === v) opt.selected = true;
+        vidFitSelect.appendChild(opt);
+      });
+      vidFitLabel.appendChild(vidFitSelect);
+
+      const vidUploadBox = el("div", { class: "manual-item" });
+      vidUploadBox.appendChild(el("strong", {}, "Or Upload Local Video (Works 100% Offline)"));
+      const curFileText = vidCfg.file_url ? `Current uploaded file: ${vidCfg.file_url}` : "No local video file uploaded yet.";
+      vidUploadBox.appendChild(el("div", { class: "hint" }, curFileText));
+      const vidFile = el("input", { type: "file", accept: "video/mp4,video/webm,video/ogg,.mp4,.webm,.ogg,.ogv,.m4v" });
+      const vidUpBtn = el("button", { type: "button", class: "btn-secondary btn-sm", style: "margin-top:8px;" }, "Upload Video File");
+      vidUpBtn.addEventListener("click", async () => {
+        if (!vidFile.files.length) return alert("Choose a video file (.mp4, .webm, .ogg) first.");
+        const fd = new FormData();
+        fd.append("file", vidFile.files[0]);
+        statusEl.textContent = "Uploading video...";
+        const res = await fetch(`/api/sub-blocks/${sb.id}/upload-video`, { method: "POST", body: fd });
+        let d = {};
+        try { d = await res.json(); } catch (_) {}
+        if (res.ok) {
+          statusEl.textContent = "Video uploaded & active!";
+          loadBlocks();
+        } else {
+          alert(d.detail || `Video upload failed (HTTP ${res.status}). If via HTTPS nginx and >20 MB, increase client_max_body_size.`);
+        }
+      });
+      vidUploadBox.append(vidFile, vidUpBtn);
+
+      ytWrap.append(
+        ytAudioLabel,
+        vidVolLabel,
+        vidLoopLabel,
+        ytKeepLabel,
+        vidFitLabel,
+        vidUploadBox,
+        el("div", { class: "hint" }, "Paste a YouTube link or direct .mp4 URL in the URL box above, OR upload an MP4 above (uploading replaces URL mode). Use Freeze for full-length playback.")
+      );
+
+      const webCfg = (sb.mode === "webpage" && sb.content && typeof sb.content === "object" && !Array.isArray(sb.content)) ? sb.content : {};
+      const webWrap = el("div");
+      const webProxyLabel = el("label", { style: "display:flex;align-items:center;gap:8px;cursor:pointer;" });
+      const webProxyInput = el("input", { type: "checkbox", style: "width:auto;margin:0;" });
+      webProxyInput.checked = Boolean(webCfg.proxy_mode);
+      webProxyLabel.append(webProxyInput, document.createTextNode("Proxy through dashboard (enable for HTTP intranet pages inside HTTPS)"));
+
+      const webRefreshLabel = el("label", {}, "Auto-Reload Page Interval (sec, 0 = off)");
+      const webRefreshInput = el("input", { type: "number", min: "0", max: "3600", value: String(webCfg.refresh_sec || 0) });
+      webRefreshLabel.appendChild(webRefreshInput);
+      webWrap.append(
+        webProxyLabel,
+        webRefreshLabel,
+        el("div", { class: "hint" }, "Embeds any website or intranet portal (e.g. http://{weather_host}:3000/ or internal observatory page). Note: some public internet sites block iframe embedding.")
+      );
+
+      const camCfg = (sb.mode === "camera" && sb.content && typeof sb.content === "object" && !Array.isArray(sb.content)) ? sb.content : {};
+      const camCtrl = buildCameraControls(camCfg);
+      const cameraWrap = camCtrl.wrap;
+
+      const manualWrap = el("div");
+      let cards = (sb.mode === "manual" && Array.isArray(sb.content)) ? JSON.parse(JSON.stringify(sb.content)) : [];
+      const cardsList = el("div");
+
+      function renderCards() {
+        cardsList.replaceChildren();
+        cards.forEach((c, idx) => {
+          const item = el("div", { class: "manual-item" });
+          const head = el("div", { style: "display:flex;justify-content:space-between;align-items:center;" });
+          head.appendChild(el("strong", {}, `Card ${idx + 1}`));
+          const rmBtn = el("button", { type: "button", class: "btn-danger btn-sm" }, "Remove");
+          rmBtn.addEventListener("click", () => { cards.splice(idx, 1); renderCards(); });
+          head.appendChild(rmBtn);
+          item.appendChild(head);
+
+          const ct = el("input", { value: c.title || "", placeholder: "Card Title" });
+          ct.addEventListener("input", () => { c.title = ct.value; });
+          const cb = el("textarea", { placeholder: "Paragraph text (auto-scrolls if long)..." });
+          cb.value = c.body || "";
+          cb.addEventListener("input", () => { c.body = cb.value; });
+
+          const imgRow = el("div", { style: "margin-top:6px;" });
+          const imgFile = el("input", { type: "file", accept: "image/*" });
+          imgFile.addEventListener("change", async () => {
+            if (!imgFile.files.length) return;
+            const fd = new FormData();
+            fd.append("file", imgFile.files[0]);
+            const res = await fetch("/api/upload/image", { method: "POST", body: fd });
+            const d = await res.json();
+            if (res.ok) { c.image = d.url; renderCards(); }
+            else alert(d.detail || "Image upload failed");
+          });
+          imgRow.appendChild(el("small", {}, "Optional Image (shown on top):"));
+          imgRow.appendChild(imgFile);
+          if (c.image) {
+            imgRow.appendChild(el("img", { src: c.image, class: "img-thumb" }));
+            const clrImg = el("button", { type: "button", class: "btn-secondary btn-sm", style: "margin-top:4px;" }, "Remove Image");
+            clrImg.addEventListener("click", () => { c.image = ""; renderCards(); });
+            imgRow.appendChild(clrImg);
+          }
+          item.append(ct, cb, imgRow);
+          cardsList.appendChild(item);
+        });
+      }
+      renderCards();
+
+      const addCardBtn = el("button", { type: "button", class: "btn-secondary btn-sm", style: "margin-top:8px;" }, "+ Add Card");
+      addCardBtn.addEventListener("click", () => { cards.push({ title: "", body: "", image: "" }); renderCards(); });
+      manualWrap.append(cardsList, addCardBtn);
+
+      const pdfWrap = el("div");
+      const pdfCount = (sb.mode === "pdf" && Array.isArray(sb.content)) ? sb.content.length : 0;
+      pdfWrap.appendChild(el("div", { class: "hint" }, pdfCount ? `Loaded: ${pdfCount} page(s)` : "No PDF uploaded yet."));
+      const pdfFile = el("input", { type: "file", accept: "application/pdf" });
+      const pdfBtn = el("button", { type: "button", class: "btn-secondary btn-sm", style: "margin-top:8px;" }, "Upload PDF");
+      pdfBtn.addEventListener("click", async () => {
+        if (!pdfFile.files.length) return alert("Choose a PDF first.");
+        const fd = new FormData();
+        fd.append("file", pdfFile.files[0]);
+        const res = await fetch(`/api/sub-blocks/${sb.id}/upload-pdf`, { method: "POST", body: fd });
+        const d = await res.json();
+        if (res.ok) {
+          if (d.warning) alert(d.warning);
+          statusEl.textContent = `Uploaded PDF (${d.pages} pages).`;
+          loadBlocks();
+        } else alert(d.detail || "PDF upload failed");
+      });
+      pdfWrap.append(pdfFile, pdfBtn);
+
+      const excelWrap = el("div");
+      const xlContent = (sb.mode === "excel" && sb.content && typeof sb.content === "object") ? sb.content : {};
+      const xlSheets = Array.isArray(xlContent.sheets) ? xlContent.sheets.length : 0;
+      const xlRows = Array.isArray(xlContent.rows) ? xlContent.rows.length : 0;
+      const xlPages = Math.max(1, Math.ceil(xlRows / EXCEL_ROWS_PER_PAGE));
+
+      const xlViewLabel = el("label", {}, "Excel Display Style");
+      const xlViewSelect = el("select");
+      [["table", "Table View (Paginated)"], ["cards", "Daily Schedule Cards (Auto-Match Images)"]].forEach(([v, t]) => {
+        const opt = el("option", { value: v }, t);
+        if ((xlContent.view_mode || "table") === v) opt.selected = true;
+        xlViewSelect.appendChild(opt);
+      });
+      xlViewLabel.appendChild(xlViewSelect);
+
+      excelWrap.appendChild(xlViewLabel);
+      excelWrap.appendChild(el("div", { class: "hint" }, xlSheets ? `Loaded: ${xlSheets} sheet(s), ${xlRows} row(s) on first sheet` : "No Excel/CSV uploaded yet."));
+      const xlFile = el("input", { type: "file", accept: ".xlsx,.csv" });
+      const xlBtn = el("button", { type: "button", class: "btn-secondary btn-sm", style: "margin-top:8px;" }, "Upload Excel / CSV");
+      xlBtn.addEventListener("click", async () => {
+        if (!xlFile.files.length) return alert("Choose an .xlsx or .csv file first.");
+        const fd = new FormData();
+        fd.append("file", xlFile.files[0]);
+        fd.append("view_mode", xlViewSelect.value);
+        const res = await fetch(`/api/sub-blocks/${sb.id}/upload-excel`, { method: "POST", body: fd });
+        const d = await res.json();
+        if (res.ok) {
+          if (d.warning) alert(d.warning);
+          statusEl.textContent = `Uploaded spreadsheet (${d.sheets} sheet(s), ${d.items} slide(s)).`;
+          loadBlocks();
+        } else alert(d.detail || "Upload failed");
+      });
+      excelWrap.append(xlFile, xlBtn);
+
+      function syncModeUI() {
+        const rawMode = modeSelect.value;
+        const m = rawMode === "news" ? "api" : rawMode;
+        endpointWrap.style.display = (m === "api" || m === "camera" || m === "video" || m === "webpage") ? "block" : "none";
+        authWrap.style.display = (m === "api" || m === "camera" || m === "webpage") ? "block" : "none";
+        apiWrap.style.display = m === "api" ? "block" : "none";
+        cameraWrap.style.display = m === "camera" ? "block" : "none";
+        ytWrap.style.display = m === "video" ? "block" : "none";
+        webWrap.style.display = m === "webpage" ? "block" : "none";
+        if (m === "video") urlLabel.firstChild.textContent = "YouTube / Video URL (optional if uploading MP4 below)";
+        else if (m === "webpage") urlLabel.firstChild.textContent = "Website / Intranet Page URL";
+        else if (rawMode === "news") urlLabel.firstChild.textContent = "News Scraper URL";
+        else urlLabel.firstChild.textContent = "API / Stream URL";
+        if (m === "video") urlInput.placeholder = "https://www.youtube.com/watch?v=... or http://.../video.mp4";
+        else if (m === "webpage") urlInput.placeholder = "http://{weather_host}:3000/ or https://...";
+        else if (m === "camera") urlInput.placeholder = "http://127.0.0.1:8002/api/sky or http://{weather_host}:...";
+        else if (rawMode === "news") urlInput.placeholder = "http://127.0.0.1:8001/api/news";
+        else urlInput.placeholder = "http://127.0.0.1:8002/api/weather";
+        manualWrap.style.display = m === "manual" ? "block" : "none";
+        pdfWrap.style.display = m === "pdf" ? "block" : "none";
+        excelWrap.style.display = m === "excel" ? "block" : "none";
+      }
+      modeSelect.addEventListener("change", () => {
+        if (modeSelect.value === "news") {
+          if (!urlInput.value.trim()) {
+            urlInput.value = "http://127.0.0.1:8001/api/news";
+          }
+          apiBypassInput.checked = true;
+          apiRefreshInput.value = "60";
+          if ((parseInt(itemSecInput.value, 10) || 0) < 12) itemSecInput.value = "15";
+        }
+        syncModeUI();
+      });
+      syncModeUI();
+
+      function parseLabelLines(text) {
+        const out = {};
+        String(text || "").split(/\r?\n/).forEach(line => {
+          const idx = line.indexOf("=");
+          if (idx > 0) {
+            const k = line.slice(0, idx).trim();
+            const v = line.slice(idx + 1).trim();
+            if (k && v) out[k] = v;
+          }
+        });
+        return out;
+      }
+
+      const saveSubBtn = el("button", { type: "button", style: "margin-top:12px;width:100%;" }, "Save Block Content");
+      saveSubBtn.addEventListener("click", async () => {
+        const m = modeSelect.value === "news" ? "api" : modeSelect.value;
+        const itemSec = parseInt(itemSecInput.value, 10) || 1;
+        let itemCount = 1;
+        if (m === "manual") itemCount = Math.max(1, cards.length);
+        else if (m === "pdf") itemCount = Math.max(1, pdfCount);
+        else if (m === "excel") itemCount = xlViewSelect.value === "cards" ? Math.max(1, xlSheets) : xlPages;
+
+        if (itemCount * itemSec > wbDuration) {
+          alert(`Total content time (${itemCount} × ${itemSec}s = ${itemCount * itemSec}s) exceeds the Whole Block timing (${wbDuration}s). Increase the Whole Block timing first.`);
+          return;
+        }
+
+        let ytAudio = ytAudioInput.checked;
+        let switchAudio = false;
+        if (m === "video" && ytAudio) {
+          const conflict = findOtherAudioSource(sb.id);
+          if (conflict) {
+            const okSwitch = confirm(
+              `Audio is already active on "${conflict.label}". Only one block should play audio at a time.\n\nClick OK to switch audio to this block (and mute the other), or Cancel to save this block muted.`
+            );
+            if (okSwitch) switchAudio = true;
+            else ytAudio = false;
+          }
+        }
+
+        const res = await fetch(`/api/sub-blocks/${sb.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: titleInput.value,
+            mode: m,
+            item_sec: itemSec,
+            api_url: urlInput.value,
+            api_auth_type: authSelect.value,
+            api_header_name: headerInput.value,
+            api_token: tokenInput.value,
+            excel_view_mode: xlViewSelect.value,
+            api_config: (() => {
+              const c = apiCamCtrl.getValues();
+              return {
+                refresh_sec: parseInt(apiRefreshInput.value, 10) || 10,
+                hide_fields: apiHideInput.value.split(",").map(x => x.trim()).filter(Boolean),
+                label_map: parseLabelLines(apiLabelsInput.value),
+                row_pick: apiRowPickSelect.value,
+                bypass_proxy: apiBypassInput.checked,
+                camera_url: apiCamUrlInput.value.trim(),
+                camera_stream_type: c.stream_type,
+                camera_refresh_sec: c.refresh_sec,
+                camera_fit_mode: c.fit_mode,
+              };
+            })(),
+            camera_config: camCtrl.getValues(),
+            video_config: {
+              audio_enabled: ytAudio,
+              keep_playing: ytKeepInput.checked,
+              volume: parseInt(vidVolInput.value, 10) || 0,
+              loop: vidLoopInput.checked,
+              fit_mode: vidFitSelect.value,
+              file_url: vidCfg.file_url || "",
+            },
+            webpage_config: {
+              proxy_mode: webProxyInput.checked,
+              refresh_sec: parseInt(webRefreshInput.value, 10) || 0,
+            },
+            switch_audio: switchAudio,
+            content: cards,
+          }),
+        });
+        if (res.ok) {
+          statusEl.textContent = "Block content saved!";
+          loadBlocks();
+        } else {
+          alert((await res.json()).detail || "Failed to save block");
+        }
+      });
+
+      box.append(titleLabel, modeLabel, itemSecLabel, endpointWrap, apiWrap, cameraWrap, ytWrap, webWrap, manualWrap, pdfWrap, excelWrap, saveSubBtn);
+      return box;
+    }
+
+    let currentBlocksCache = [];
+
+    function findOtherAudioSource(excludeSubId) {
+      for (const wb of currentBlocksCache) {
+        for (const s of (wb.sub_blocks || [])) {
+          if (s.id !== excludeSubId && (s.mode === "youtube" || s.mode === "video") && s.content && s.content.audio_enabled !== false) {
+            return { subId: s.id, label: `${wb.name} — ${s.title || (s.position === 0 ? "Left / Main" : "Right")}` };
+          }
+        }
+      }
+      return null;
+    }
+
+    function renderTopBanners(blocks, frozenId) {
+      const freezeBanner = document.getElementById("freeze-banner");
+      freezeBanner.replaceChildren();
+      const frozenWb = frozenId ? blocks.find(w => w.id === frozenId) : null;
+      if (frozenWb) {
+        freezeBanner.style.display = "flex";
+        freezeBanner.appendChild(el("strong", {}, `Display Frozen on: ${frozenWb.name}`));
+        const unBtn = el("button", { type: "button", class: "btn-sm btn-freeze-active" }, "Unfreeze & Resume Rotation");
+        unBtn.addEventListener("click", async () => {
+          await fetch("/api/freeze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ block_id: null }) });
+          statusEl.textContent = "Display rotation resumed!";
+          loadBlocks();
+        });
+        freezeBanner.appendChild(unBtn);
+      } else {
+        freezeBanner.style.display = "none";
+      }
+
+      const audioBanner = document.getElementById("audio-banner");
+      audioBanner.replaceChildren();
+      const ytSubs = [];
+      blocks.forEach(wb => {
+        (wb.sub_blocks || []).forEach(sb => {
+          if (sb.mode === "youtube" || sb.mode === "video") {
+            ytSubs.push({
+              id: sb.id,
+              label: `${wb.name} — ${sb.title || (sb.position === 0 ? "Left / Main" : "Right")}`,
+              audio: sb.content && sb.content.audio_enabled !== false,
+            });
+          }
+        });
+      });
+      if (ytSubs.length) {
+        audioBanner.style.display = "flex";
+        audioBanner.appendChild(el("strong", {}, "Active Audio Source:"));
+        const row = el("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;" });
+        const sel = el("select", { style: "width:auto;margin:0;min-width:220px;" });
+        const muteOpt = el("option", { value: "" }, "Muted (No Audio)");
+        sel.appendChild(muteOpt);
+        ytSubs.forEach(y => {
+          const opt = el("option", { value: String(y.id) }, y.label);
+          if (y.audio) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        const applyBtn = el("button", { type: "button", class: "btn-sm" }, "Apply Audio");
+        applyBtn.addEventListener("click", async () => {
+          await fetch("/api/audio/select", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ sub_id: sel.value ? parseInt(sel.value, 10) : null }),
+          });
+          statusEl.textContent = "Updated audio output source!";
+          loadBlocks();
+        });
+        row.append(sel, applyBtn);
+        audioBanner.appendChild(row);
+      } else {
+        audioBanner.style.display = "none";
+      }
+    }
+
+    async function loadBlocks() {
+      const [blocks, freezeInfo] = await Promise.all([
+        fetch("/api/blocks").then(r => r.json()),
+        fetch("/api/freeze").then(r => r.json()),
+      ]);
+      currentBlocksCache = blocks;
+      const frozenId = freezeInfo.frozen_block_id || null;
+      renderTopBanners(blocks, frozenId);
+
+      const container = document.getElementById("blocks-container");
+      container.replaceChildren();
+      if (!blocks.length) {
+        container.textContent = "No whole blocks yet. Create one above.";
+        return;
+      }
+
+      blocks.forEach((wb, idx) => {
+        const card = el("div", { class: "card" });
+        const head = el("div", { class: "wb-head" });
+        const isFrozen = frozenId === wb.id;
+        head.appendChild(el("h3", { style: "margin:0;" }, `#${idx + 1} — ${wb.name}${isFrozen ? " (FROZEN)" : ""}`));
+
+        const controls = el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;" });
+        const freezeBtn = el(
+          "button",
+          { type: "button", class: isFrozen ? "btn-sm btn-freeze-active" : "btn-secondary btn-sm" },
+          isFrozen ? "Unfreeze" : "Freeze Here"
+        );
+        freezeBtn.addEventListener("click", async () => {
+          await fetch("/api/freeze", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ block_id: isFrozen ? null : wb.id }),
+          });
+          statusEl.textContent = isFrozen ? "Display rotation resumed!" : `Frozen display on "${wb.name}"!`;
+          loadBlocks();
+        });
+        const upBtn = el("button", { type: "button", class: "btn-secondary btn-sm" }, "▲ Up");
+        upBtn.disabled = idx === 0;
+        upBtn.addEventListener("click", async () => {
+          await fetch(`/api/blocks/${wb.id}/move`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ direction: "up" }) });
+          loadBlocks();
+        });
+        const downBtn = el("button", { type: "button", class: "btn-secondary btn-sm" }, "▼ Down");
+        downBtn.disabled = idx === blocks.length - 1;
+        downBtn.addEventListener("click", async () => {
+          await fetch(`/api/blocks/${wb.id}/move`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ direction: "down" }) });
+          loadBlocks();
+        });
+        const delBtn = el("button", { type: "button", class: "btn-danger btn-sm" }, "Delete");
+        delBtn.addEventListener("click", async () => {
+          if (!confirm(`Delete Whole Block "${wb.name}"?`)) return;
+          await fetch(`/api/blocks/${wb.id}`, { method: "DELETE" });
+          loadBlocks();
+        });
+        controls.append(freezeBtn, upBtn, downBtn, delBtn);
+        head.appendChild(controls);
+        card.appendChild(head);
+
+        const metaGrid = el("div", { class: "row-grid" });
+        const nameLbl = el("label", {}, "Whole Block Name");
+        const nameInp = el("input", { value: wb.name });
+        nameLbl.appendChild(nameInp);
+
+        const layoutLbl = el("label", {}, "Layout");
+        const layoutSel = el("select");
+        [["single", "1 Full Block"], ["split", "2 Smaller Blocks"]].forEach(([v, t]) => {
+          const opt = el("option", { value: v }, t);
+          if (wb.layout === v) opt.selected = true;
+          layoutSel.appendChild(opt);
+        });
+        layoutLbl.appendChild(layoutSel);
+
+        const durLbl = el("label", {}, "Whole-Block Timing (sec)");
+        const durInp = el("input", { type: "number", min: "1", value: String(wb.duration_sec) });
+        durLbl.appendChild(durInp);
+
+        const updBtn = el("button", { type: "button" }, "Update");
+        updBtn.addEventListener("click", async () => {
+          const res = await fetch(`/api/blocks/${wb.id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: nameInp.value,
+              layout: layoutSel.value,
+              duration_sec: parseInt(durInp.value, 10) || 1,
+            }),
+          });
+          if (res.ok) { statusEl.textContent = `Updated "${nameInp.value}"!`; loadBlocks(); }
+          else alert((await res.json()).detail || "Update failed");
+        });
+        metaGrid.append(nameLbl, layoutLbl, durLbl, updBtn);
+        card.appendChild(metaGrid);
+
+        const subGrid = el("div", { class: "sub-grid" });
+        wb.sub_blocks.forEach(sb => subGrid.appendChild(buildSubBlockEditor(sb, wb.duration_sec)));
+        card.appendChild(subGrid);
+        container.appendChild(card);
+      });
+    }
+
+    const fontScaleInp = document.getElementById("app_font_scale");
+    const fontScaleVal = document.getElementById("font_scale_val");
+    const barFontScaleInp = document.getElementById("app_bar_font_scale");
+    const barFontScaleVal = document.getElementById("bar_font_scale_val");
+    const bgColorInp = document.getElementById("app_bg_color");
+    const panelColorInp = document.getElementById("app_panel_color");
+    const textColorInp = document.getElementById("app_text_color");
+
+    function wireScaleControl(inp, labelEl, decBtn, incBtn) {
+      const update = () => {
+        const v = parseFloat(inp.value) || 2.0;
+        labelEl.textContent = `${v.toFixed(1)}x / ${Math.round(v * 100)}%`;
+      };
+      inp.addEventListener("input", update);
+      decBtn.addEventListener("click", () => {
+        inp.value = String(Math.max(0.5, Math.round((parseFloat(inp.value) - 0.1) * 10) / 10));
+        update();
+      });
+      incBtn.addEventListener("click", () => {
+        inp.value = String(Math.min(3.5, Math.round((parseFloat(inp.value) + 0.1) * 10) / 10));
+        update();
+      });
+      return update;
+    }
+
+    const updateScaleLabel = wireScaleControl(
+      fontScaleInp,
+      fontScaleVal,
+      document.getElementById("font-dec-btn"),
+      document.getElementById("font-inc-btn")
+    );
+    const updateBarScaleLabel = wireScaleControl(
+      barFontScaleInp,
+      barFontScaleVal,
+      document.getElementById("bar-font-dec-btn"),
+      document.getElementById("bar-font-inc-btn")
+    );
+
+    const APPEARANCE_PRESETS = {
+      dark: { bg: "#000000", panel: "#161616", text: "#ffffff" },
+      navy: { bg: "#060b19", panel: "#0f172a", text: "#f8fafc" },
+      light: { bg: "#f1f5f9", panel: "#ffffff", text: "#0f172a" },
+    };
+    document.querySelectorAll("[data-preset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const p = APPEARANCE_PRESETS[btn.getAttribute("data-preset")];
+        if (!p) return;
+        bgColorInp.value = p.bg;
+        panelColorInp.value = p.panel;
+        textColorInp.value = p.text;
+        if (btn.getAttribute("data-preset") === "dark") {
+          fontScaleInp.value = "2.0";
+          barFontScaleInp.value = "2.0";
+          updateScaleLabel();
+          updateBarScaleLabel();
+        }
+      });
+    });
+
+    async function loadAppearance() {
+      const a = await fetch("/api/appearance").then(r => r.json());
+      fontScaleInp.value = String(a.font_scale ?? 2.0);
+      barFontScaleInp.value = String(a.bar_font_scale ?? 2.0);
+      bgColorInp.value = a.bg_color || "#000000";
+      panelColorInp.value = a.panel_color || "#161616";
+      textColorInp.value = a.text_color || "#ffffff";
+      updateScaleLabel();
+      updateBarScaleLabel();
+    }
+
+    document.getElementById("save-appearance-btn").addEventListener("click", async () => {
+      const res = await fetch("/api/appearance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          font_scale: parseFloat(fontScaleInp.value) || 2.0,
+          bar_font_scale: parseFloat(barFontScaleInp.value) || 2.0,
+          bg_color: bgColorInp.value,
+          panel_color: panelColorInp.value,
+          text_color: textColorInp.value,
+        }),
+      });
+      if (res.ok) statusEl.textContent = "Dashboard appearance updated!";
+      else alert((await res.json()).detail || "Failed to save appearance");
+    });
+
+    loadAppearance();
+    loadMedia();
+    loadBlocks();
+  </script>
+</body>
+</html>

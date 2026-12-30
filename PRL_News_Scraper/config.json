@@ -1,0 +1,183 @@
+{
+  "host": "0.0.0.0",
+  "port": 8001,
+  "public_base_url": "http://127.0.0.1:8001",
+  "max_items": 10,
+  "max_per_source": 3,
+  "max_new_per_run": 10,
+  "max_images_per_item": 3,
+  "scrape_interval_minutes": 120,
+  "request_timeout_sec": 12,
+  "require_keyword_filter": false,
+  "prefer_rss_summary": true,
+  "direct_rss_feeds": [
+    {
+      "name": "The Hindu",
+      "url": "https://www.thehindu.com/news/national/feeder/default.rss",
+      "priority": 3,
+      "max_entries": 2
+    },
+    {
+      "name": "Times of India",
+      "url": "https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms",
+      "priority": 3,
+      "max_entries": 2
+    },
+    {
+      "name": "Indian Express",
+      "url": "https://indianexpress.com/section/india/feed/",
+      "priority": 3,
+      "max_entries": 2
+    },
+    {
+      "name": "Hindustan Times",
+      "url": "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml",
+      "priority": 3,
+      "max_entries": 2
+    },
+    {
+      "name": "NDTV India",
+      "url": "https://feeds.feedburner.com/ndtvnews-india-news",
+      "priority": 3,
+      "max_entries": 2
+    },
+    {
+      "name": "The Hindu Science",
+      "url": "https://www.thehindu.com/sci-tech/science/feeder/default.rss",
+      "priority": 3,
+      "max_entries": 2
+    },
+    {
+      "name": "TOI Science",
+      "url": "https://timesofindia.indiatimes.com/rssfeeds/-2128672765.cms",
+      "priority": 3,
+      "max_entries": 2
+    },
+    {
+      "name": "Indian Express Ahmedabad",
+      "url": "https://indianexpress.com/section/cities/ahmedabad/feed/",
+      "priority": 2,
+      "max_entries": 2
+    },
+    {
+      "name": "HT Jaipur",
+      "url": "https://www.hindustantimes.com/feeds/rss/cities/jaipur-news/rssfeed.xml",
+      "priority": 2,
+      "max_entries": 2
+    },
+    {
+      "name": "The Hindu World",
+      "url": "https://www.thehindu.com/news/international/feeder/default.rss",
+      "priority": 1,
+      "max_entries": 2
+    },
+    {
+      "name": "TOI World",
+      "url": "https://timesofindia.indiatimes.com/rssfeeds/296589292.cms",
+      "priority": 1,
+      "max_entries": 2
+    }
+  ],
+  "prl_pages": [
+    "https://www.prl.res.in/prl-eng/news"
+  ],
+  "rss_queries": [],
+  "priority_rules": {
+    "prl_tier": 4,
+    "national_tier": 3,
+    "regional_tier": 2,
+    "international_tier": 1,
+    "prl_keywords": [
+      "physical research laboratory",
+      "prl ahmedabad",
+      "prl, ahmedabad",
+      "prl.res.in",
+      "mount abu observatory",
+      "udaipur solar observatory",
+      "prl"
+    ],
+    "regional_keywords": [
+      "gujarat",
+      "rajasthan",
+      "ahmedabad",
+      "jaipur",
+      "udaipur",
+      "mount abu",
+      "mt. abu",
+      "mt abu",
+      "gandhinagar",
+      "surat",
+      "jodhpur",
+      "abu road"
+    ]
+  },
+  "noise_phrases": [
+    "subscribe",
+    "subscription",
+    "subscriber",
+    "unlimited digital access",
+    "be respectful",
+    "community guidelines",
+    "toi guidelines",
+    "logged in",
+    "another email",
+    "log out",
+    "log in",
+    "sign in",
+    "sign up",
+    "create a free account",
+    "already have an account",
+    "cookie policy",
+    "privacy policy",
+    "terms of use",
+    "all rights reserved",
+    "download the app",
+    "download app",
+    "follow us on",
+    "read more at",
+    "also read",
+    "click here to",
+    "advertisement",
+    "open the qr link",
+    "comments section",
+    "post a comment",
+    "unlimited access",
+    "sign in to",
+    "register now",
+    "most read",
+    "also watch"
+  ],
+  "relevance_keywords": [
+    "physical research laboratory",
+    "prl ahmedabad",
+    "prl.res.in",
+    "mount abu",
+    "udaipur solar",
+    "isro",
+    "india"
+  ],
+  "exclude_keywords": [
+    "newsletter",
+    "prlnewsletter",
+    "tender",
+    "quotation",
+    "corrigendum",
+    "niq",
+    "e-procurement",
+    "gem bid"
+  ],
+  "llm": {
+    "enabled": true,
+    "strict_prl_only": false,
+    "ollama_url": "http://127.0.0.1:11434/api/generate",
+    "model": "qwen2.5:1.5b",
+    "num_threads": 2,
+    "num_predict": 180,
+    "max_input_chars": 1500,
+    "cooldown_sec": 4.0,
+    "max_temp_c": 68.0,
+    "critical_temp_c": 74.0,
+    "timeout_sec": 90,
+    "keep_alive": "45s"
+  }
+}

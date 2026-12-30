@@ -1,0 +1,1556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Info Display</title>
+  <style>
+    :root {
+      --bg-main: #000000;
+      --bg-panel: #161616;
+      --bg-card: color-mix(in srgb, var(--bg-panel) 65%, var(--bg-main) 35%);
+      --border-color: color-mix(in srgb, var(--text-main) 18%, var(--bg-panel) 82%);
+      --text-main: #ffffff;
+      --text-muted: color-mix(in srgb, var(--text-main) 72%, transparent);
+      --block-font-scale: 2;
+      --bar-font-scale: 2;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, sans-serif;
+      cursor: none;
+    }
+    body {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: clamp(10px, 1.5vw, 18px);
+      padding: clamp(10px, 1.5vw, 18px);
+    }
+    .clock-bar {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      min-height: clamp(44px, 6vh, 62px);
+      padding: 0.3em clamp(14px, 2vw, 24px);
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 16px;
+      font-size: calc(clamp(1rem, 1.5vw, 1.55rem) * var(--bar-font-scale));
+      font-weight: 700;
+    }
+    #ist-date { justify-self: start; }
+    .clock-logo {
+      justify-self: center;
+      max-height: calc(clamp(34px, 4.8vh, 52px) * var(--bar-font-scale));
+      width: auto;
+      object-fit: contain;
+      display: block;
+    }
+    .clock-time { font-variant-numeric: tabular-nums; justify-self: end; }
+    .sched-fields {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(6px, 0.9vh, 12px);
+    }
+    .stage {
+      min-height: 0;
+      overflow: hidden;
+      display: grid;
+      gap: clamp(10px, 1.5vw, 18px);
+    }
+    .stage.single { grid-template-columns: 1fr; }
+    .stage.split { grid-template-columns: 1fr 1fr; }
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: clamp(14px, 2vw, 24px);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: clamp(8px, 1.2vh, 16px);
+      border-bottom: 2px solid var(--border-color);
+      padding-bottom: 8px;
+      flex-shrink: 0;
+    }
+    .panel-head h2 { font-size: calc(clamp(1.2rem, 2vw, 2rem) * var(--block-font-scale)); }
+    .counter { font-size: calc(clamp(0.85rem, 1.1vw, 1.1rem) * var(--block-font-scale)); opacity: 0.75; }
+    .panel-body {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .manual-card {
+      flex: 1;
+      min-height: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: clamp(12px, 1.6vw, 22px);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(6px, 1vh, 12px);
+      overflow: hidden;
+    }
+    .card-img-wrap {
+      flex: 1 1 38%;
+      min-height: 80px;
+      background: var(--bg-main);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .card-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .card-img-wrap.sched-img-wrap {
+      flex: 0 0 38%;
+      min-height: 120px;
+    }
+    .card-title {
+      font-size: calc(clamp(1.2rem, 1.8vw, 1.9rem) * var(--block-font-scale));
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .card-scroll-wrap {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+    }
+    .card-paragraph {
+      font-size: calc(clamp(1rem, 1.4vw, 1.45rem) * var(--block-font-scale));
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+    .sched-field {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .sched-label {
+      font-size: calc(clamp(0.8rem, 1vw, 1rem) * var(--block-font-scale));
+      opacity: 0.75;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .sched-value {
+      font-size: calc(clamp(1rem, 1.35vw, 1.4rem) * var(--block-font-scale));
+      font-weight: 600;
+    }
+    .status-banner {
+      padding: 18px;
+      border-radius: 8px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      text-align: center;
+      font-size: calc(clamp(1.15rem, 1.7vw, 1.8rem) * var(--block-font-scale));
+      font-weight: 700;
+    }
+    .pdf-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 8px;
+    }
+    .xl-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: calc(clamp(0.85rem, 1.15vw, 1.25rem) * var(--block-font-scale));
+    }
+    .xl-table th, .xl-table td {
+      text-align: left;
+      padding: clamp(6px, 0.9vh, 11px) 10px;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .xl-table th {
+      background: var(--bg-card);
+      border-bottom: 2px solid var(--border-color);
+      font-weight: 700;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: clamp(6px, 0.9vh, 12px) 0;
+      border-bottom: 1px solid var(--border-color);
+      font-size: calc(clamp(0.95rem, 1.3vw, 1.45rem) * var(--block-font-scale));
+    }
+    .error-box {
+      background: #450a0a;
+      color: #ffffff;
+      border: 1px solid #991b1b;
+      padding: 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: calc(clamp(0.95rem, 1.2vw, 1.3rem) * var(--block-font-scale));
+    }
+    .muted-box {
+      color: var(--text-muted);
+      padding: 14px;
+      font-size: calc(clamp(0.95rem, 1.3vw, 1.35rem) * var(--block-font-scale));
+    }
+    .camera-wrap {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg-main);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .camera-media {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
+    .bg-media-layer {
+      position: fixed;
+      left: -9999px;
+      top: 0;
+      width: 320px;
+      height: 180px;
+      opacity: 0.01;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .api-combo {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .api-cam-top {
+      flex: 1 1 0;
+      min-height: 0;
+      display: flex;
+    }
+    .api-data-bottom {
+      flex: 0 0 auto;
+    }
+    .api-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 12px;
+    }
+    .api-cell {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      padding: 6px 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      font-size: calc(clamp(0.82rem, 1.05vw, 1.15rem) * var(--block-font-scale));
+      min-width: 0;
+    }
+    .api-cell span {
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .api-cell strong {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .news-meta {
+      font-size: calc(clamp(0.78rem, 0.95vw, 0.95rem) * var(--block-font-scale));
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .news-head {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .news-split {
+      display: flex;
+      flex-direction: row;
+      align-items: stretch;
+      gap: clamp(12px, 1.5vw, 22px);
+      flex: 1;
+      min-height: 0;
+    }
+    .news-photo-col {
+      flex: 0 0 42%;
+      max-width: 44%;
+      min-width: 0;
+      min-height: 0;
+      background: var(--bg-main);
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .news-photo-col img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .news-content-col {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .news-qr-row {
+      display: flex;
+      justify-content: flex-end;
+      flex-shrink: 0;
+    }
+    .news-qr-box {
+      flex: 0 0 auto;
+      background: #ffffff;
+      padding: 5px;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .news-qr-box img {
+      width: clamp(68px, 6.5vw, 96px);
+      height: clamp(68px, 6.5vw, 96px);
+      display: block;
+    }
+    .news-qr-caption {
+      color: #171717;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .img-badge {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      background: rgba(0, 0, 0, 0.72);
+      color: #ffffff;
+      font-size: 0.75rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .ticker-bar {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      white-space: nowrap;
+      min-height: clamp(64px, 10vh, 110px);
+      padding: 0.35em 0;
+    }
+    .ticker-track {
+      display: inline-block;
+      padding-left: 100%;
+      font-size: calc(clamp(1.1rem, 1.8vw, 1.9rem) * var(--bar-font-scale));
+      font-weight: 600;
+      animation: scroll-left 30s linear infinite;
+    }
+    @keyframes scroll-left {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+    .micro-credit {
+      position: fixed;
+      left: 50%;
+      bottom: 3px;
+      transform: translateX(-50%);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      opacity: 0.35;
+      pointer-events: none;
+      user-select: none;
+      white-space: nowrap;
+      z-index: 1;
+    }
+  </style>
+</head>
+<body>
+  <header class="clock-bar">
+    <span id="ist-date">Loading date...</span>
+    <img class="clock-logo" id="top-logo" src="/api/logo" alt="Observatory Logo" onerror="this.style.display='none'">
+    <span class="clock-time" id="ist-time">--:--:-- IST</span>
+  </header>
+
+  <main class="stage single" id="stage"></main>
+
+  <footer class="ticker-bar">
+    <div class="ticker-track" id="bottom-content">Loading announcements...</div>
+  </footer>
+  <div id="bg-media-layer" class="bg-media-layer" aria-hidden="true"></div>
+  <div class="micro-credit" aria-hidden="true">Made by Dakshin Sanjay</div>
+
+  <script>
+    const EXCEL_ROWS_PER_PAGE = 8;
+    const dateFmt = new Intl.DateTimeFormat("en-IN", {
+      timeZone: "Asia/Kolkata", weekday: "long", day: "2-digit", month: "long", year: "numeric"
+    });
+    const time24Fmt = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+    });
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("ist-date").textContent = dateFmt.format(now);
+      document.getElementById("ist-time").textContent = `${time24Fmt.format(now)} IST`;
+    }
+
+    let wholeBlocks = [];
+    let lastBlocksJson = "";
+    let lastFreezeKey = "";
+    let frozenBlockId = null;
+    let activeIdx = 0;
+    let wholeTimer = null;
+    let subTimers = [];
+    let activeCleanups = [];
+    const ytRegistry = new Map();
+    const newsCursorBySubId = new Map();
+
+    function buildYoutubeEmbedUrl(sb) {
+      const cfg = (sb.content && typeof sb.content === "object" && !Array.isArray(sb.content)) ? sb.content : {};
+      const kind = cfg.embed_kind || "";
+      const id = cfg.embed_id || "";
+      if (!id) return "";
+      const vol = Number.isFinite(Number(cfg.volume)) ? Math.max(0, Math.min(100, Number(cfg.volume))) : 50;
+      const mute = (cfg.audio_enabled === false || vol <= 0) ? 1 : 0;
+      const originParam = location.origin && location.origin !== "null" ? `&origin=${encodeURIComponent(location.origin)}` : "";
+      const params = `autoplay=1&rel=0&playsinline=1&enablejsapi=1&mute=${mute}${originParam}`;
+      return kind === "playlist"
+        ? `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(id)}&${params}`
+        : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?${params}`;
+    }
+
+    function sendYoutubeCommand(iframe, func, args = []) {
+      if (!iframe || !iframe.contentWindow) return;
+      try {
+        iframe.contentWindow.postMessage(JSON.stringify({ event: "command", func, args }), "*");
+      } catch (_) {}
+    }
+
+    function applyYoutubeVolume(entry) {
+      if (!entry || !entry.iframe) return;
+      const vol = Math.max(0, Math.min(100, Number(entry.volume ?? 50)));
+      if (!entry.audioEnabled || vol <= 0) {
+        sendYoutubeCommand(entry.iframe, "mute", []);
+      } else {
+        sendYoutubeCommand(entry.iframe, "setVolume", [vol]);
+        sendYoutubeCommand(entry.iframe, "unMute", []);
+      }
+      entry.volumeApplied = true;
+    }
+
+    window.addEventListener("message", ev => {
+      if (!ev.origin || !ev.origin.includes("youtube")) return;
+      for (const entry of ytRegistry.values()) {
+        if (entry.iframe && entry.iframe.contentWindow === ev.source) {
+          if (!entry.volumeApplied) {
+            applyYoutubeVolume(entry);
+          }
+          break;
+        }
+      }
+    });
+
+    function createYoutubeEntry(sb) {
+      const cfg = (sb.content && typeof sb.content === "object" && !Array.isArray(sb.content)) ? sb.content : {};
+      const embedUrl = buildYoutubeEmbedUrl(sb);
+      const wrap = document.createElement("div");
+      wrap.className = "camera-wrap";
+      const vol = Number.isFinite(Number(cfg.volume)) ? Math.max(0, Math.min(100, Number(cfg.volume))) : 50;
+      const audioOn = cfg.audio_enabled !== false && vol > 0;
+      const entry = {
+        subId: sb.id,
+        sig: `${sb.api_url || ""}|${cfg.embed_kind || ""}|${cfg.embed_id || ""}|${cfg.audio_enabled !== false}|${cfg.keep_playing !== false}`,
+        wrap,
+        iframe: null,
+        keepPlaying: cfg.keep_playing !== false,
+        audioEnabled: audioOn,
+        volume: vol,
+        volumeApplied: false,
+      };
+      if (embedUrl) {
+        const iframe = document.createElement("iframe");
+        iframe.className = "camera-media";
+        iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+        iframe.referrerPolicy = "strict-origin-when-cross-origin";
+        iframe.allowFullscreen = true;
+        iframe.src = embedUrl;
+        iframe.addEventListener("load", () => {
+          try {
+            iframe.contentWindow.postMessage(JSON.stringify({ event: "listening", id: entry.subId }), "*");
+          } catch (_) {}
+          setTimeout(() => applyYoutubeVolume(entry), 1000);
+        });
+        entry.iframe = iframe;
+        wrap.appendChild(iframe);
+      } else {
+        const err = document.createElement("div");
+        err.className = "error-box";
+        err.textContent = "Invalid YouTube URL";
+        wrap.appendChild(err);
+      }
+      return entry;
+    }
+
+    function destroyYoutubeEntry(subId, entry) {
+      if (entry && entry.iframe) entry.iframe.src = "about:blank";
+      if (entry && entry.wrap && entry.wrap.parentNode) entry.wrap.parentNode.removeChild(entry.wrap);
+      ytRegistry.delete(subId);
+    }
+
+    function isYoutubeSub(sb) {
+      if (!sb) return false;
+      if (sb.mode === "youtube") return true;
+      if (sb.mode === "video" && sb.content && typeof sb.content === "object" && sb.content.source_type === "youtube") {
+        return Boolean(sb.content.embed_id);
+      }
+      return false;
+    }
+
+    function syncYoutubeRegistry(blocks) {
+      const activeIds = new Map();
+      (blocks || []).forEach(wb => {
+        (wb.sub_blocks || []).forEach(sb => {
+          if (isYoutubeSub(sb)) activeIds.set(sb.id, sb);
+        });
+      });
+
+      for (const [id, entry] of Array.from(ytRegistry.entries())) {
+        const sb = activeIds.get(id);
+        if (!sb) {
+          destroyYoutubeEntry(id, entry);
+          continue;
+        }
+        const cfg = (sb.content && typeof sb.content === "object" && !Array.isArray(sb.content)) ? sb.content : {};
+        const nextSig = `${sb.api_url || ""}|${cfg.embed_kind || ""}|${cfg.embed_id || ""}|${cfg.audio_enabled !== false}|${cfg.keep_playing !== false}`;
+        if (nextSig !== entry.sig) {
+          destroyYoutubeEntry(id, entry);
+        } else {
+          const nextVol = Number.isFinite(Number(cfg.volume)) ? Math.max(0, Math.min(100, Number(cfg.volume))) : 50;
+          if (nextVol !== entry.volume) {
+            entry.volume = nextVol;
+            entry.audioEnabled = cfg.audio_enabled !== false && nextVol > 0;
+            applyYoutubeVolume(entry);
+          }
+        }
+      }
+
+      const bgLayer = document.getElementById("bg-media-layer");
+      for (const [id, sb] of activeIds.entries()) {
+        if (!ytRegistry.has(id)) {
+          const cfg = (sb.content && typeof sb.content === "object" && !Array.isArray(sb.content)) ? sb.content : {};
+          if (cfg.keep_playing !== false && cfg.audio_enabled !== false && bgLayer) {
+            const entry = createYoutubeEntry(sb);
+            ytRegistry.set(id, entry);
+            bgLayer.appendChild(entry.wrap);
+          }
+        }
+      }
+    }
+
+    function parkActiveYoutubeNodes() {
+      const stage = document.getElementById("stage");
+      const bgLayer = document.getElementById("bg-media-layer");
+      for (const [id, entry] of Array.from(ytRegistry.entries())) {
+        if (stage && stage.contains(entry.wrap)) {
+          if (entry.keepPlaying && bgLayer) {
+            bgLayer.appendChild(entry.wrap);
+          } else {
+            destroyYoutubeEntry(id, entry);
+          }
+        }
+      }
+    }
+
+    function clearTimers() {
+      if (wholeTimer) clearTimeout(wholeTimer);
+      subTimers.forEach(t => clearInterval(t));
+      subTimers = [];
+      activeCleanups.forEach(fn => {
+        try { fn(); } catch (_) {}
+      });
+      activeCleanups = [];
+    }
+
+    const BUILTIN_FIELD_LABELS = {
+      Ta: "Temperature",
+      Ua: "Humidity",
+      Pa: "Barometric Pressure",
+      Sm: "Wind Speed",
+      Dm: "Wind Direction",
+      Rc: "Rain Accumulation",
+      Th: "Sensor Heating Temp",
+      Vh: "Supply Voltage",
+      temperature_c: "Temperature",
+      humidity_percent: "Humidity",
+      pressure_mbar: "Barometric Pressure",
+      wind_speed_ms: "Wind Speed",
+      wind_direction_deg: "Wind Direction",
+      rain_accumulation_mm: "Rain Accumulation",
+      temperature: "Temperature",
+      humidity: "Humidity",
+      pressure: "Barometric Pressure",
+      wind_speed: "Wind Speed",
+      wind_direction: "Wind Direction",
+      rain: "Rain Accumulation",
+      rainfall: "Rain Accumulation",
+      temperature_2m: "Temperature",
+      relative_humidity_2m: "Humidity",
+      wind_speed_10m: "Wind Speed",
+      surface_pressure: "Barometric Pressure",
+      precipitation: "Precipitation",
+      timestamp: "Last Updated",
+      time: "Last Updated",
+    };
+
+    const VAISALA_UNITS = {
+      Ta: { C: "°C", F: "°F" },
+      Th: { C: "°C", F: "°F" },
+      Ua: { P: "%" },
+      Pa: { H: "mbar", P: "Pa", B: "bar", M: "mmHg", I: "inHg" },
+      Sm: { M: "m/s", K: "km/h", S: "mph", N: "kt" },
+      Dm: { D: "°" },
+      Rc: { M: "mm", I: "in" },
+      Vh: { V: "V" },
+    };
+
+    const FLAT_SUFFIX_UNITS = {
+      temperature_c: "°C",
+      humidity_percent: "%",
+      pressure_mbar: "mbar",
+      wind_speed_ms: "m/s",
+      wind_direction_deg: "°",
+      rain_accumulation_mm: "mm",
+    };
+
+    const istDateTimeFmt = new Intl.DateTimeFormat("en-IN", {
+      timeZone: "Asia/Kolkata", day: "2-digit", month: "short",
+      hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+    });
+
+    function humanizeKey(key) {
+      return String(key)
+        .replace(/_/g, " ")
+        .replace(/([a-z])([A-Z])/g, "$1 $2")
+        .replace(/\b\w/g, c => c.toUpperCase());
+    }
+
+    function formatApiValue(key, rawVal, unitsMeta) {
+      if (rawVal && typeof rawVal === "object" && !Array.isArray(rawVal) && "value" in rawVal) {
+        const valStr = rawVal.value === null || rawVal.value === undefined ? "--" : String(rawVal.value);
+        const unitCode = rawVal.unit ? String(rawVal.unit) : "";
+        const mappedUnit = (VAISALA_UNITS[key] && VAISALA_UNITS[key][unitCode]) || unitCode;
+        return mappedUnit ? `${valStr} ${mappedUnit}` : valStr;
+      }
+      if ((key === "timestamp" || key === "time") && typeof rawVal === "string") {
+        const dt = new Date(rawVal);
+        if (!Number.isNaN(dt.getTime())) {
+          return `${istDateTimeFmt.format(dt)} IST`;
+        }
+      }
+      const suffixUnit = (unitsMeta && unitsMeta[key]) || FLAT_SUFFIX_UNITS[key] || "";
+      return suffixUnit ? `${rawVal} ${suffixUnit}` : String(rawVal);
+    }
+
+    function renderApiData(container, data, apiConfig = {}, compact = false) {
+      container.replaceChildren();
+      const cfg = (apiConfig && typeof apiConfig === "object" && !Array.isArray(apiConfig)) ? apiConfig : {};
+      const customLabels = (cfg.label_map && typeof cfg.label_map === "object") ? cfg.label_map : {};
+      const hiddenSet = new Set(
+        Array.isArray(cfg.hide_fields) ? cfg.hide_fields.map(x => String(x).trim().toLowerCase()) : []
+      );
+
+      if (Array.isArray(data)) {
+        if (!data.length) {
+          const empty = document.createElement("div");
+          empty.className = "muted-box";
+          empty.textContent = "No items returned.";
+          container.appendChild(empty);
+          return;
+        }
+        const targetWrap = compact ? document.createElement("div") : container;
+        if (compact) targetWrap.className = "api-grid";
+        data.slice(0, 12).forEach(item => {
+          const row = document.createElement("div");
+          row.className = compact ? "api-cell" : "row";
+          if (typeof item === "object" && item !== null) {
+            const vals = Object.values(item).filter(v => typeof v !== "object").slice(0, 2);
+            const s = document.createElement("span"); s.textContent = String(vals[0] ?? "");
+            const b = document.createElement("strong"); b.textContent = String(vals[1] ?? "");
+            row.append(s, b);
+          } else {
+            row.textContent = String(item);
+          }
+          targetWrap.appendChild(row);
+        });
+        if (compact) container.appendChild(targetWrap);
+        return;
+      }
+      if (data && typeof data === "object") {
+        const target = data.current || data;
+        const unitsMeta = data.current_units || null;
+        const entries = Object.entries(target).filter(([k, v]) => {
+          if (hiddenSet.has(String(k).toLowerCase())) return false;
+          if (v === null || v === undefined) return false;
+          if (typeof v === "object") {
+            return !Array.isArray(v) && ("value" in v);
+          }
+          return true;
+        });
+
+        if (!entries.length) {
+          const empty = document.createElement("div");
+          empty.className = "muted-box";
+          empty.textContent = "Waiting for sensor telemetry...";
+          container.appendChild(empty);
+          return;
+        }
+
+        const targetWrap = compact ? document.createElement("div") : container;
+        if (compact) targetWrap.className = "api-grid";
+        entries.forEach(([k, v]) => {
+          const row = document.createElement("div");
+          row.className = compact ? "api-cell" : "row";
+          const label = customLabels[k] || BUILTIN_FIELD_LABELS[k] || humanizeKey(k);
+          const s = document.createElement("span"); s.textContent = label;
+          const b = document.createElement("strong"); b.textContent = formatApiValue(k, v, unitsMeta);
+          row.append(s, b);
+          targetWrap.appendChild(row);
+        });
+        if (compact) container.appendChild(targetWrap);
+      }
+    }
+
+    function renderCameraPanel(container, sb) {
+      const cfg = (sb.content && typeof sb.content === "object" && !Array.isArray(sb.content)) ? sb.content : {};
+      const streamType = cfg.stream_type || "auto";
+      const refreshSec = Math.max(1, parseInt(cfg.refresh_sec, 10) || 2);
+      const fitMode = cfg.fit_mode === "cover" ? "cover" : "contain";
+
+      let cancelled = false;
+      let retryTimer = null;
+      let snapTimer = null;
+      let activeImg = null;
+      let activeVideo = null;
+
+      activeCleanups.push(() => {
+        cancelled = true;
+        if (retryTimer) clearTimeout(retryTimer);
+        if (snapTimer) clearInterval(snapTimer);
+        if (activeImg) activeImg.src = "";
+        if (activeVideo) { activeVideo.pause(); activeVideo.src = ""; }
+      });
+
+      function showCamError(msg) {
+        if (cancelled) return;
+        if (snapTimer) { clearInterval(snapTimer); snapTimer = null; }
+        if (activeImg) { activeImg.src = ""; activeImg = null; }
+        if (activeVideo) { activeVideo.pause(); activeVideo.src = ""; activeVideo = null; }
+        container.replaceChildren();
+        const err = document.createElement("div");
+        err.className = "error-box";
+        err.textContent = msg;
+        container.appendChild(err);
+      }
+
+      function mountWebpage() {
+        if (cancelled) return;
+        container.replaceChildren();
+        const wrap = document.createElement("div");
+        wrap.className = "camera-wrap";
+        const frame = document.createElement("iframe");
+        frame.className = "camera-media";
+        frame.allow = "autoplay; fullscreen";
+        frame.src = `/api/camera/${sb.id}/page/`;
+        wrap.appendChild(frame);
+        container.appendChild(wrap);
+      }
+
+      function mountVideo() {
+        if (cancelled) return;
+        container.replaceChildren();
+        const wrap = document.createElement("div");
+        wrap.className = "camera-wrap";
+        const vid = document.createElement("video");
+        vid.className = "camera-media";
+        vid.style.objectFit = fitMode;
+        vid.autoplay = true;
+        vid.muted = true;
+        vid.playsInline = true;
+        vid.loop = true;
+        vid.onerror = () => {
+          showCamError("Camera video stream disconnected — retrying...");
+          retryTimer = setTimeout(() => startCamera(), Math.max(3, refreshSec) * 1000);
+        };
+        vid.src = `/api/camera/${sb.id}?t=${Date.now()}`;
+        activeVideo = vid;
+        wrap.appendChild(vid);
+        container.appendChild(wrap);
+      }
+
+      function mountStreamOrSnapshot(isSnapshot) {
+        if (cancelled) return;
+        container.replaceChildren();
+        const wrap = document.createElement("div");
+        wrap.className = "camera-wrap";
+        const img = document.createElement("img");
+        img.className = "camera-media";
+        img.style.objectFit = fitMode;
+        img.alt = sb.title || "Camera Stream";
+        activeImg = img;
+        wrap.appendChild(img);
+        container.appendChild(wrap);
+
+        if (!isSnapshot) {
+          img.onerror = () => {
+            showCamError("Camera stream disconnected — retrying...");
+            retryTimer = setTimeout(() => startCamera(), Math.max(3, refreshSec) * 1000);
+          };
+          img.src = `/api/camera/${sb.id}?t=${Date.now()}`;
+          return;
+        }
+
+        const loadSnapshot = () => {
+          if (cancelled) return;
+          const loader = new Image();
+          loader.onload = () => {
+            if (!cancelled && activeImg) activeImg.src = loader.src;
+          };
+          loader.onerror = () => {
+            showCamError("Camera snapshot unreachable — retrying...");
+            retryTimer = setTimeout(() => startCamera(), Math.max(3, refreshSec) * 1000);
+          };
+          loader.src = `/api/camera/${sb.id}?t=${Date.now()}`;
+        };
+        loadSnapshot();
+        snapTimer = setInterval(loadSnapshot, refreshSec * 1000);
+      }
+
+      async function startCamera() {
+        if (cancelled) return;
+        if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+        if (snapTimer) { clearInterval(snapTimer); snapTimer = null; }
+
+        if (streamType === "mjpeg") { mountStreamOrSnapshot(false); return; }
+        if (streamType === "snapshot") { mountStreamOrSnapshot(true); return; }
+        if (streamType === "webpage") { mountWebpage(); return; }
+
+        container.replaceChildren();
+        const waitEl = document.createElement("div");
+        waitEl.className = "muted-box";
+        waitEl.textContent = "Connecting to camera...";
+        container.appendChild(waitEl);
+
+        try {
+          const res = await fetch(`/api/camera/${sb.id}/probe`, { cache: "no-store" });
+          const probe = await res.json();
+          if (cancelled) return;
+          if (!probe.ok) {
+            showCamError(`ERROR: ${probe.error || "Camera unreachable"}`);
+            retryTimer = setTimeout(() => startCamera(), Math.max(3, refreshSec) * 1000);
+            return;
+          }
+          if (probe.kind === "mjpeg") mountStreamOrSnapshot(false);
+          else if (probe.kind === "video") mountVideo();
+          else if (probe.kind === "snapshot" || probe.kind === "json_image") mountStreamOrSnapshot(true);
+          else if (probe.kind === "webpage") mountWebpage();
+          else showCamError(`Unsupported camera stream format (${probe.content_type || "unknown"})`);
+        } catch (err) {
+          showCamError("ERROR: Camera probe failed — retrying...");
+          retryTimer = setTimeout(() => startCamera(), Math.max(3, refreshSec) * 1000);
+        }
+      }
+
+      startCamera();
+    }
+
+    function animateOverflowParagraph(p, scrollWrap, itemSec) {
+      requestAnimationFrame(() => {
+        const overflow = p.scrollHeight - scrollWrap.clientHeight;
+        if (overflow > 6) {
+          p.animate(
+            [
+              { transform: "translateY(0)" },
+              { transform: "translateY(0)", offset: 0.12 },
+              { transform: `translateY(-${overflow}px)`, offset: 0.88 },
+              { transform: `translateY(-${overflow}px)` },
+            ],
+            { duration: Math.max(3, itemSec) * 1000, easing: "linear", iterations: Infinity }
+          );
+        }
+      });
+    }
+
+    function renderNewsCard(container, card, itemSec) {
+      container.replaceChildren();
+      const wrap = document.createElement("div");
+      wrap.className = "manual-card";
+
+      const head = document.createElement("div");
+      head.className = "news-head";
+      if (card.title) {
+        const t = document.createElement("div");
+        t.className = "card-title";
+        const src = (card.source || "").trim();
+        t.textContent = (src && !card.title.toLowerCase().includes(src.toLowerCase()))
+          ? `${card.title} — ${src}`
+          : card.title;
+        head.appendChild(t);
+      }
+      const metaBits = [card.source, card.published].filter(Boolean);
+      if (metaBits.length) {
+        const meta = document.createElement("div");
+        meta.className = "news-meta";
+        meta.textContent = metaBits.join("  •  ");
+        head.appendChild(meta);
+      }
+      if (head.childNodes.length) wrap.appendChild(head);
+
+      const split = document.createElement("div");
+      split.className = "news-split";
+
+      const imgs = Array.isArray(card.images) ? card.images.filter(Boolean) : [];
+      let imgTimer = null;
+      if (imgs.length) {
+        const photoCol = document.createElement("div");
+        photoCol.className = "news-photo-col";
+        const img = document.createElement("img");
+        img.src = imgs[0];
+        img.alt = card.title || "";
+        photoCol.appendChild(img);
+
+        if (imgs.length > 1) {
+          let imgIdx = 0;
+          const badge = document.createElement("span");
+          badge.className = "img-badge";
+          badge.textContent = `1 / ${imgs.length}`;
+          photoCol.appendChild(badge);
+          const stepMs = Math.max(2200, Math.floor((Math.max(3, itemSec) * 1000) / imgs.length));
+          imgTimer = setInterval(() => {
+            imgIdx = (imgIdx + 1) % imgs.length;
+            img.src = imgs[imgIdx];
+            badge.textContent = `${imgIdx + 1} / ${imgs.length}`;
+          }, stepMs);
+        }
+        split.appendChild(photoCol);
+      }
+
+      const contentCol = document.createElement("div");
+      contentCol.className = "news-content-col";
+
+      const scrollWrap = document.createElement("div");
+      scrollWrap.className = "card-scroll-wrap";
+      const p = document.createElement("div");
+      p.className = "card-paragraph";
+      p.textContent = card.summary || card.body || "";
+      scrollWrap.appendChild(p);
+      contentCol.appendChild(scrollWrap);
+
+      if (card.qr_url) {
+        const qrRow = document.createElement("div");
+        qrRow.className = "news-qr-row";
+        const qrBox = document.createElement("div");
+        qrBox.className = "news-qr-box";
+        const qrImg = document.createElement("img");
+        qrImg.src = card.qr_url;
+        qrImg.alt = "Source QR";
+        const cap = document.createElement("span");
+        cap.className = "news-qr-caption";
+        cap.textContent = "READ MORE";
+        qrBox.append(qrImg, cap);
+        qrRow.appendChild(qrBox);
+        contentCol.appendChild(qrRow);
+      }
+
+      split.appendChild(contentCol);
+      wrap.appendChild(split);
+      container.appendChild(wrap);
+      animateOverflowParagraph(p, scrollWrap, itemSec);
+      return () => { if (imgTimer) clearInterval(imgTimer); };
+    }
+
+    function renderManualSlide(container, card, itemSec) {
+      container.replaceChildren();
+      const wrap = document.createElement("div");
+      wrap.className = "manual-card";
+
+      if (card.image) {
+        const imgWrap = document.createElement("div");
+        imgWrap.className = "card-img-wrap";
+        const img = document.createElement("img");
+        img.src = card.image;
+        img.alt = card.title || "";
+        imgWrap.appendChild(img);
+        wrap.appendChild(imgWrap);
+      }
+      if (card.title) {
+        const t = document.createElement("div");
+        t.className = "card-title";
+        t.textContent = card.title;
+        wrap.appendChild(t);
+      }
+      const scrollWrap = document.createElement("div");
+      scrollWrap.className = "card-scroll-wrap";
+      const p = document.createElement("div");
+      p.className = "card-paragraph";
+      p.textContent = card.body || "";
+      scrollWrap.appendChild(p);
+      wrap.appendChild(scrollWrap);
+      container.appendChild(wrap);
+
+      animateOverflowParagraph(p, scrollWrap, itemSec);
+    }
+
+    function renderScheduleCard(container, card, itemSec = 6) {
+      container.replaceChildren();
+      const wrap = document.createElement("div");
+      wrap.className = "manual-card";
+
+      if (card.image) {
+        const imgWrap = document.createElement("div");
+        imgWrap.className = "card-img-wrap sched-img-wrap";
+        const img = document.createElement("img");
+        img.src = card.image;
+        img.alt = card.telescope || "";
+        imgWrap.appendChild(img);
+        wrap.appendChild(imgWrap);
+      }
+
+      const title = document.createElement("div");
+      title.className = "card-title";
+      title.textContent = card.telescope || "";
+      wrap.appendChild(title);
+
+      if (card.status === "maintenance") {
+        const b = document.createElement("div");
+        b.className = "status-banner";
+        b.textContent = "Maintenance";
+        wrap.appendChild(b);
+      } else if (card.status === "no_duty") {
+        const b = document.createElement("div");
+        b.className = "status-banner";
+        b.textContent = "No Duty Today";
+        wrap.appendChild(b);
+      }
+
+      const fields = Array.isArray(card.fields) ? card.fields : [];
+      if (fields.length) {
+        const scrollWrap = document.createElement("div");
+        scrollWrap.className = "card-scroll-wrap";
+        const fieldsWrap = document.createElement("div");
+        fieldsWrap.className = "sched-fields";
+        fields.forEach(item => {
+          if (!item || !item.value) return;
+          const f = document.createElement("div");
+          f.className = "sched-field";
+          const l = document.createElement("div");
+          l.className = "sched-label";
+          l.textContent = item.label || "";
+          const v = document.createElement("div");
+          v.className = "sched-value";
+          v.textContent = item.value;
+          if (item.color) v.style.color = item.color;
+          f.append(l, v);
+          fieldsWrap.appendChild(f);
+        });
+        scrollWrap.appendChild(fieldsWrap);
+        wrap.appendChild(scrollWrap);
+        container.appendChild(wrap);
+        animateOverflowParagraph(fieldsWrap, scrollWrap, itemSec);
+        return;
+      }
+
+      container.appendChild(wrap);
+    }
+
+    function renderExcelPage(container, headers, rowsPage) {
+      container.replaceChildren();
+      const table = document.createElement("table");
+      table.className = "xl-table";
+      const thead = document.createElement("thead");
+      const trH = document.createElement("tr");
+      headers.forEach(h => {
+        const th = document.createElement("th");
+        th.textContent = h;
+        trH.appendChild(th);
+      });
+      thead.appendChild(trH);
+      table.appendChild(thead);
+
+      const tbody = document.createElement("tbody");
+      rowsPage.forEach(r => {
+        const tr = document.createElement("tr");
+        headers.forEach((_, i) => {
+          const td = document.createElement("td");
+          td.textContent = r[i] ?? "";
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      container.appendChild(table);
+    }
+
+    function mountSubBlock(sb) {
+      const panel = document.createElement("section");
+      panel.className = "panel";
+
+      const counterEl = document.createElement("span");
+      counterEl.className = "counter";
+      if (sb.title) {
+        const head = document.createElement("div");
+        head.className = "panel-head";
+        const h2 = document.createElement("h2");
+        h2.textContent = sb.title;
+        head.append(h2, counterEl);
+        panel.appendChild(head);
+      }
+
+      const body = document.createElement("div");
+      body.className = "panel-body";
+      panel.appendChild(body);
+
+      if (sb.mode === "api") {
+        const apiCfg = (sb.content && typeof sb.content === "object" && !Array.isArray(sb.content)) ? sb.content : {};
+        const hasCamera = Boolean(apiCfg.camera_url);
+        let dataTarget = body;
+        if (hasCamera) {
+          const combo = document.createElement("div");
+          combo.className = "api-combo";
+          const camTop = document.createElement("div");
+          camTop.className = "api-cam-top";
+          const dataBottom = document.createElement("div");
+          dataBottom.className = "api-data-bottom";
+          combo.append(camTop, dataBottom);
+          body.appendChild(combo);
+          renderCameraPanel(camTop, {
+            id: sb.id,
+            title: sb.title,
+            api_url: apiCfg.camera_url,
+            content: {
+              stream_type: apiCfg.camera_stream_type || "auto",
+              refresh_sec: apiCfg.camera_refresh_sec || 2,
+              fit_mode: apiCfg.camera_fit_mode || "contain",
+            },
+          });
+          dataTarget = dataBottom;
+        }
+
+        let cardCycleTimer = null;
+        let imgCleanup = null;
+        let lastNewsJson = "";
+        activeCleanups.push(() => {
+          if (cardCycleTimer) clearInterval(cardCycleTimer);
+          if (imgCleanup) imgCleanup();
+        });
+
+        const drawNewsFeed = (items) => {
+          const nextJson = JSON.stringify(items);
+          if (nextJson === lastNewsJson) return;
+          lastNewsJson = nextJson;
+          if (cardCycleTimer) { clearInterval(cardCycleTimer); cardCycleTimer = null; }
+          if (imgCleanup) { imgCleanup(); imgCleanup = null; }
+          counterEl.textContent = "";
+
+          if (!items.length) {
+            dataTarget.replaceChildren();
+            const empty = document.createElement("div");
+            empty.className = "muted-box";
+            empty.textContent = "Waiting for news items...";
+            dataTarget.appendChild(empty);
+            return;
+          }
+
+          let idx = newsCursorBySubId.has(sb.id) ? ((newsCursorBySubId.get(sb.id) + 1) % items.length) : 0;
+          const showItem = () => {
+            if (imgCleanup) { imgCleanup(); imgCleanup = null; }
+            newsCursorBySubId.set(sb.id, idx);
+            counterEl.textContent = items.length > 1 ? `${idx + 1} / ${items.length}` : "";
+            imgCleanup = renderNewsCard(dataTarget, items[idx], sb.item_sec);
+          };
+          showItem();
+          if (items.length > 1) {
+            const cardSec = Math.max(8, sb.item_sec || 12);
+            cardCycleTimer = setInterval(() => {
+              idx = (idx + 1) % items.length;
+              showItem();
+            }, cardSec * 1000);
+          }
+        };
+
+        const drawApi = (ok, data, error) => {
+          if (ok && data && typeof data === "object" && data.type === "news_cards" && Array.isArray(data.items)) {
+            drawNewsFeed(data.items);
+            return;
+          }
+          lastNewsJson = "";
+          if (cardCycleTimer) { clearInterval(cardCycleTimer); cardCycleTimer = null; }
+          if (imgCleanup) { imgCleanup(); imgCleanup = null; }
+          counterEl.textContent = "";
+          if (ok) renderApiData(dataTarget, data, apiCfg, hasCamera);
+          else {
+            dataTarget.replaceChildren();
+            const err = document.createElement("div");
+            err.className = "error-box";
+            err.textContent = `ERROR: ${error}`;
+            dataTarget.appendChild(err);
+          }
+        };
+        drawApi(sb.api_ok, sb.api_data, sb.api_error);
+
+        const refreshSec = Math.max(1, parseInt(apiCfg.refresh_sec, 10) || 10);
+        let inflight = false;
+        subTimers.push(setInterval(async () => {
+          if (inflight) return;
+          inflight = true;
+          try {
+            const res = await fetch(`/api/sub-blocks/${sb.id}/data`, { cache: "no-store" });
+            if (res.ok) {
+              const latest = await res.json();
+              drawApi(latest.ok, latest.data, latest.error);
+            }
+          } catch (_) {
+          } finally {
+            inflight = false;
+          }
+        }, refreshSec * 1000));
+        return panel;
+      }
+
+      if (sb.mode === "camera") {
+        renderCameraPanel(body, sb);
+        return panel;
+      }
+
+      if (sb.mode === "webpage") {
+        const cfg = (sb.content && typeof sb.content === "object" && !Array.isArray(sb.content)) ? sb.content : {};
+        const targetUrl = sb.resolved_url || sb.api_url || "";
+        const wrap = document.createElement("div");
+        wrap.className = "camera-wrap";
+        if (!targetUrl) {
+          const empty = document.createElement("div");
+          empty.className = "muted-box";
+          empty.textContent = "No URL configured.";
+          wrap.appendChild(empty);
+          body.appendChild(wrap);
+          return panel;
+        }
+        const frame = document.createElement("iframe");
+        frame.className = "camera-media";
+        frame.allow = "autoplay; fullscreen; picture-in-picture";
+        const baseSrc = cfg.proxy_mode ? `/api/webpage/${sb.id}/page/` : targetUrl;
+        frame.src = baseSrc;
+        wrap.appendChild(frame);
+        body.appendChild(wrap);
+        const reloadSec = Math.max(0, parseInt(cfg.refresh_sec, 10) || 0);
+        if (reloadSec > 0) {
+          const timer = setInterval(() => { frame.src = baseSrc; }, reloadSec * 1000);
+          activeCleanups.push(() => clearInterval(timer));
+        }
+        activeCleanups.push(() => { frame.src = "about:blank"; });
+        return panel;
+      }
+
+      if (isYoutubeSub(sb)) {
+        let entry = ytRegistry.get(sb.id);
+        if (!entry) {
+          entry = createYoutubeEntry(sb);
+          ytRegistry.set(sb.id, entry);
+        }
+        body.appendChild(entry.wrap);
+        return panel;
+      }
+
+      if (sb.mode === "video") {
+        const cfg = (sb.content && typeof sb.content === "object" && !Array.isArray(sb.content)) ? sb.content : {};
+        const mediaSrc = cfg.source_type === "upload" ? (cfg.file_url || "") : (sb.resolved_url || sb.api_url || "");
+        const wrap = document.createElement("div");
+        wrap.className = "camera-wrap";
+        if (!mediaSrc) {
+          const empty = document.createElement("div");
+          empty.className = "muted-box";
+          empty.textContent = "No video file or URL configured.";
+          wrap.appendChild(empty);
+          body.appendChild(wrap);
+          return panel;
+        }
+        const vol = Number.isFinite(Number(cfg.volume)) ? Math.max(0, Math.min(100, Number(cfg.volume))) : 50;
+        const vid = document.createElement("video");
+        vid.className = "camera-media";
+        vid.style.objectFit = cfg.fit_mode === "cover" ? "cover" : "contain";
+        vid.autoplay = true;
+        vid.volume = vol / 100;
+        vid.muted = !cfg.audio_enabled || vol <= 0;
+        vid.loop = cfg.loop !== false;
+        vid.playsInline = true;
+        vid.controls = false;
+        vid.src = mediaSrc;
+        vid.onerror = () => {
+          body.replaceChildren();
+          const err = document.createElement("div");
+          err.className = "error-box";
+          err.textContent = "Video stream or file failed to play.";
+          body.appendChild(err);
+        };
+        activeCleanups.push(() => {
+          try { vid.pause(); } catch (_) {}
+          vid.removeAttribute("src");
+          try { vid.load(); } catch (_) {}
+        });
+        wrap.appendChild(vid);
+        body.appendChild(wrap);
+        return panel;
+      }
+
+      if (sb.mode === "manual") {
+        const cards = Array.isArray(sb.content) ? sb.content : [];
+        if (!cards.length) { body.textContent = "No content configured."; return panel; }
+        let idx = 0;
+        const draw = () => {
+          counterEl.textContent = cards.length > 1 ? `${idx + 1} / ${cards.length}` : "";
+          renderManualSlide(body, cards[idx], sb.item_sec);
+        };
+        draw();
+        if (cards.length > 1) {
+          subTimers.push(setInterval(() => { idx = (idx + 1) % cards.length; draw(); }, sb.item_sec * 1000));
+        }
+        return panel;
+      }
+
+      if (sb.mode === "pdf") {
+        const pages = Array.isArray(sb.content) ? sb.content : [];
+        if (!pages.length) { body.textContent = "No PDF uploaded."; return panel; }
+        let idx = 0;
+        const draw = () => {
+          counterEl.textContent = pages.length > 1 ? `${idx + 1} / ${pages.length}` : "";
+          body.replaceChildren();
+          const img = document.createElement("img");
+          img.className = "pdf-img";
+          img.src = pages[idx];
+          body.appendChild(img);
+        };
+        draw();
+        if (pages.length > 1) {
+          subTimers.push(setInterval(() => { idx = (idx + 1) % pages.length; draw(); }, sb.item_sec * 1000));
+        }
+        return panel;
+      }
+
+      if (sb.mode === "excel") {
+        if (sb.content && sb.content.view_mode === "cards") {
+          const cards = Array.isArray(sb.daily_cards) ? sb.daily_cards : [];
+          if (!cards.length) { body.textContent = "No spreadsheet uploaded."; return panel; }
+          let idx = 0;
+          const draw = () => {
+            counterEl.textContent = cards.length > 1 ? `${idx + 1} / ${cards.length}` : "";
+            renderScheduleCard(body, cards[idx], sb.item_sec);
+          };
+          draw();
+          if (cards.length > 1) {
+            subTimers.push(setInterval(() => { idx = (idx + 1) % cards.length; draw(); }, sb.item_sec * 1000));
+          }
+          return panel;
+        }
+        const headers = (sb.content && sb.content.headers) || [];
+        const rows = (sb.content && sb.content.rows) || [];
+        if (!headers.length) { body.textContent = "No spreadsheet uploaded."; return panel; }
+        const pages = [];
+        for (let i = 0; i < Math.max(1, rows.length); i += EXCEL_ROWS_PER_PAGE) {
+          pages.push(rows.slice(i, i + EXCEL_ROWS_PER_PAGE));
+        }
+        let idx = 0;
+        const draw = () => {
+          counterEl.textContent = pages.length > 1 ? `${idx + 1} / ${pages.length}` : "";
+          renderExcelPage(body, headers, pages[idx]);
+        };
+        draw();
+        if (pages.length > 1) {
+          subTimers.push(setInterval(() => { idx = (idx + 1) % pages.length; draw(); }, sb.item_sec * 1000));
+        }
+        return panel;
+      }
+
+      return panel;
+    }
+
+    function showWholeBlock(index) {
+      clearTimers();
+      parkActiveYoutubeNodes();
+      const stage = document.getElementById("stage");
+      stage.replaceChildren();
+      if (!wholeBlocks.length) {
+        stage.className = "stage single";
+        const p = document.createElement("div");
+        p.className = "panel";
+        p.textContent = "No blocks configured. Open /admin/blocks to add one.";
+        stage.appendChild(p);
+        return;
+      }
+
+      const frozenIdx = frozenBlockId !== null
+        ? wholeBlocks.findIndex(w => w.id === frozenBlockId)
+        : -1;
+      const isFrozen = frozenIdx !== -1;
+      activeIdx = isFrozen ? frozenIdx : (index % wholeBlocks.length);
+      const wb = wholeBlocks[activeIdx];
+      stage.className = `stage ${wb.layout === "split" ? "split" : "single"}`;
+      wb.sub_blocks.forEach(sb => stage.appendChild(mountSubBlock(sb)));
+
+      if (!isFrozen && wholeBlocks.length > 1) {
+        wholeTimer = setTimeout(() => showWholeBlock(activeIdx + 1), wb.duration_sec * 1000);
+      }
+    }
+
+    function renderTicker(data) {
+      if (Array.isArray(data)) return data.map(i => i.title || i.message || String(i)).join("   •   ");
+      if (data && typeof data === "object") return data.message || JSON.stringify(data);
+      return String(data);
+    }
+
+    function applyAppearance(appCfg) {
+      if (!appCfg || typeof appCfg !== "object") return;
+      const root = document.documentElement.style;
+      if (appCfg.font_scale) root.setProperty("--block-font-scale", String(appCfg.font_scale));
+      if (appCfg.bar_font_scale) root.setProperty("--bar-font-scale", String(appCfg.bar_font_scale));
+      if (appCfg.bg_color) root.setProperty("--bg-main", appCfg.bg_color);
+      if (appCfg.panel_color) root.setProperty("--bg-panel", appCfg.panel_color);
+      if (appCfg.text_color) root.setProperty("--text-main", appCfg.text_color);
+    }
+
+    const pageParams = new URLSearchParams(location.search);
+    const embedToken = pageParams.get("token") || "";
+    const embedBlockId = pageParams.get("block_id") || "";
+    const embedBlockName = pageParams.get("block") || "";
+    const embedSubId = pageParams.get("sub_id") || "";
+    const embedPosition = pageParams.get("position") || "";
+    const isEmbedView = Boolean(embedToken || embedBlockId || embedBlockName || embedSubId);
+    if (pageParams.get("chrome") === "0") {
+      document.querySelector(".clock-bar").style.display = "none";
+      document.querySelector(".ticker-bar").style.display = "none";
+      document.body.style.gridTemplateRows = "minmax(0, 1fr)";
+    }
+    if (isEmbedView) {
+      document.documentElement.style.cursor = "auto";
+      document.body.style.cursor = "auto";
+    }
+
+    function buildFeedUrl() {
+      if (!isEmbedView) return "/api/feed";
+      const qs = new URLSearchParams();
+      if (embedToken) qs.set("token", embedToken);
+      if (embedBlockId) qs.set("block_id", embedBlockId);
+      if (embedBlockName) qs.set("block", embedBlockName);
+      if (embedSubId) qs.set("sub_id", embedSubId);
+      if (embedPosition !== "") qs.set("position", embedPosition);
+      return `/api/v1/dashboard?${qs.toString()}`;
+    }
+
+    function normalizeFeedPayload(raw) {
+      if (Array.isArray(raw.whole_blocks)) return raw;
+      if (Array.isArray(raw.blocks)) return { ...raw, whole_blocks: raw.blocks };
+      if (raw.sub_block && raw.block) {
+        return {
+          ...raw,
+          whole_blocks: [{
+            id: raw.block.id,
+            name: raw.block.name,
+            duration_sec: raw.block.duration_sec || 30,
+            layout: "single",
+            sub_blocks: [raw.sub_block],
+          }],
+        };
+      }
+      if (raw.block) return { ...raw, whole_blocks: [raw.block] };
+      return { ...raw, whole_blocks: [] };
+    }
+
+    async function refreshFeed(force = false) {
+      try {
+        const res = await fetch(buildFeedUrl(), { cache: "no-store" });
+        if (!res.ok) throw new Error("Backend error");
+        const feed = normalizeFeedPayload(await res.json());
+        applyAppearance(feed.appearance);
+
+        const tickerEl = document.getElementById("bottom-content");
+        const bottom = feed.bottom || { ok: true, data: { message: "" } };
+        const newText = bottom.ok ? renderTicker(bottom.data) : `ERROR: ${bottom.error}`;
+        if (tickerEl.textContent !== newText) {
+          tickerEl.textContent = newText;
+          tickerEl.style.animation = "none";
+          tickerEl.offsetHeight;
+          tickerEl.style.animation = "";
+        }
+
+        const stripVolatile = blocks => (blocks || []).map(wb => ({
+          ...wb,
+          sub_blocks: (wb.sub_blocks || []).map(sb =>
+            sb.mode === "api" ? { ...sb, api_ok: undefined, api_data: undefined, api_error: undefined } : sb
+          ),
+        }));
+
+        frozenBlockId = feed.frozen_block_id ?? null;
+        const nextFreezeKey = String(frozenBlockId);
+        const nextBlocksJson = JSON.stringify(stripVolatile(feed.whole_blocks));
+        syncYoutubeRegistry(feed.whole_blocks || []);
+        if (force || nextBlocksJson !== lastBlocksJson || nextFreezeKey !== lastFreezeKey) {
+          lastBlocksJson = nextBlocksJson;
+          lastFreezeKey = nextFreezeKey;
+          wholeBlocks = feed.whole_blocks || [];
+          showWholeBlock(activeIdx);
+        } else {
+          wholeBlocks = feed.whole_blocks || [];
+        }
+      } catch (err) {
+        document.getElementById("bottom-content").textContent = "SYSTEM OFFLINE";
+      }
+    }
+
+    if (!isEmbedView) {
+      const events = new EventSource("/api/events");
+      events.onmessage = () => refreshFeed(true);
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+    refreshFeed(true);
+    setInterval(() => refreshFeed(false), 60000);
+  </script>
+</body>
+</html>

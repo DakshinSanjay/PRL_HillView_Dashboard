@@ -1,0 +1,26 @@
+# Environment & secrets
+.env
+*.pem
+*.key
+*.crt
+
+# Runtime databases & cached media
+*.db
+*.sqlite
+*.sqlite3
+dashboard/signage.db
+PRL_News_Scraper/news_cache.db
+dashboard/static/uploads/
+dashboard/static/news_pages/
+PRL_News_Scraper/static_cache/
+
+# Python environments & bytecode
+__pycache__/
+*.py[cod]
+venv/
+news_venv/
+.venv/
+
+# OS / Editor artifacts
+.DS_Store
+Thumbs.db
